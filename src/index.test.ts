@@ -335,6 +335,33 @@ describe("jalaliDatepicker public API", () => {
 		expect(input.value).toBe("09:15:00");
 	});
 
+	it("uses initTime when a date-only input is opened in date-time mode", async () => {
+		const jdp = await loadDatepicker();
+		const input = document.createElement("input");
+		input.value = "1403/01/01";
+		document.body.appendChild(input);
+
+		jdp.startWatch({
+			autoShow: false,
+			date: true,
+			time: true,
+			initTime: { hour: 9, minute: 15, second: 30 }
+		});
+		jdp.show(input);
+		const selects = Array.from(document.querySelectorAll<HTMLSelectElement>(".jdp-time select"));
+		expect(selects.map((select) => select.value)).toEqual(["30", "15", "09"]);
+
+		findDay(2, 1, 1403)?.click();
+		expect(input.value).toBe("1403/01/02 09:15:30");
+
+		input.value = "1403/01/01 00:00:00";
+		jdp.show(input);
+		const midnightSelects = Array.from(document.querySelectorAll<HTMLSelectElement>(".jdp-time select"));
+		expect(midnightSelects.map((select) => select.value)).toEqual(["00", "00", "00"]);
+		findDay(2, 1, 1403)?.click();
+		expect(input.value).toBe("1403/01/02 00:00:00");
+	});
+
 	it("hides after date changes when time is enabled and hideAfterChangeWithTime is true", async () => {
 		const jdp = await loadDatepicker();
 		const input = document.createElement("input");

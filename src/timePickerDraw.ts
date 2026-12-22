@@ -76,7 +76,7 @@ const timeDropdownRender = (jdp: JalaliDatePicker, timePickerContainer: HTMLElem
 		const optionElement = createElement("option", dropdownContainer) as HTMLOptionElement;
 		optionElement.value = currentItem.toString();
 		optionElement.text = toPersianDigitsIfNeeded(currentItem, jdp.options.persianDigits).toString();
-		optionElement.selected = parseInt(currentItem) === Number(jdp.getValue[type] || jdp.initTime[type]);
+		optionElement.selected = parseInt(currentItem) === Number(jdp.getValue[type] ?? jdp.initTime[type]);
 	}
 };
 
