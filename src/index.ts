@@ -14,7 +14,7 @@ import {
 	sortDates,
 	areSameDates
 } from "./utils";
-import { extend, clone, isString, isNotObjectOrIsEmptyObject } from "./utils/object";
+import { extend, clone, isNotObjectOrIsEmptyObject } from "./utils/object";
 import { getScrollParent, getEventTarget, containsDom, triggerEvent, createElement } from "./utils/dom";
 import { jalaliToday } from "./utils/jalali";
 import {
@@ -74,7 +74,8 @@ const jalaliDatepicker: JalaliDatePicker = {
 			return getValueObjectFromString(this, inputValue);
 		}
 		if (isValidDateString(this, inputValue)) {
-			return getValueObjectFromString(this, inputValue);
+			const { year, month, day } = getValueObjectFromString(this, inputValue);
+			return { year, month, day };
 		}
 
 		return {};
@@ -282,16 +283,11 @@ function getInitialDate(jdp: JalaliDatePicker): DateObject {
 }
 
 function getInitialTime(jdp: JalaliDatePicker): TimeObject {
-	const defaultInit = getCurrentTime();
-	const initTime: string | TimeObject = jdp.input?.value || jdp.options.initTime || defaultInit;
-
-	if (!isString(initTime)) {
-		return initTime;
+	const inputValue = jdp.input?.value || "";
+	if (isValidTimeString(jdp, inputValue)) {
+		return getValueObjectFromString(jdp, inputValue) as TimeObject;
 	}
-	if (isValidTimeString(jdp, initTime)) {
-		return getValueObjectFromString(jdp, initTime) as TimeObject;
-	}
-	return defaultInit;
+	return jdp.options.initTime || getCurrentTime();
 }
 
 function resetCurrentInputState(jdp: JalaliDatePicker) {

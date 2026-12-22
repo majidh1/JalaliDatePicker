@@ -1,3 +1,4 @@
+function _extends() { return _extends = Object.assign ? Object.assign.bind() : function (n) { for (var e = 1; e < arguments.length; e++) { var t = arguments[e]; for (var r in t) ({}).hasOwnProperty.call(t, r) && (n[r] = t[r]); } return n; }, _extends.apply(null, arguments); }
 (function (_window$navigator) {
   "use strict";
 
@@ -206,7 +207,7 @@
     };
   };
   var normalizeMinMaxDate = function normalizeMinMaxDate(jdp, dateObj, updateObj) {
-    var _dateObj = _extend(dateObj || {}, updateObj || {});
+    var _dateObj = _extend(_extend({}, dateObj || {}), updateObj || {});
     var fallbackDate = getFallbackDate(jdp);
     var maxDate = jdp.options.maxDate;
     var minDate = jdp.options.minDate;
@@ -222,8 +223,8 @@
       month: month,
       day: day
     };
-    if (minDate && getDateNumber(normalizedDate) < getDateNumber(minDate)) return minDate;
-    if (maxDate && getDateNumber(normalizedDate) > getDateNumber(maxDate)) return maxDate;
+    if (minDate && getDateNumber(normalizedDate) < getDateNumber(minDate)) return _extends({}, minDate);
+    if (maxDate && getDateNumber(normalizedDate) > getDateNumber(maxDate)) return _extends({}, maxDate);
     return normalizedDate;
   };
   var normalizeMinMaxTime = function normalizeMinMaxTime(jdp, timeObj, updateObj) {
@@ -708,11 +709,12 @@
     dropdownContainer.tabIndex = -1;
     var items = getItemForType();
     for (var i = 0; i < items.length; i++) {
+      var _jdp$getValue$type;
       var currentItem = items[i];
       var optionElement = createElement("option", dropdownContainer);
       optionElement.value = currentItem.toString();
       optionElement.text = toPersianDigitsIfNeeded(currentItem, jdp.options.persianDigits).toString();
-      optionElement.selected = parseInt(currentItem) === Number(jdp.getValue[type] || jdp.initTime[type]);
+      optionElement.selected = parseInt(currentItem) === Number((_jdp$getValue$type = jdp.getValue[type]) != null ? _jdp$getValue$type : jdp.initTime[type]);
     }
   };
   var renderTimePicker = function renderTimePicker(jdp) {
@@ -1232,7 +1234,15 @@
         return getValueObjectFromString(this, inputValue);
       }
       if (isValidDateString(this, inputValue)) {
-        return getValueObjectFromString(this, inputValue);
+        var _getValueObjectFromSt = getValueObjectFromString(this, inputValue),
+          year = _getValueObjectFromSt.year,
+          month = _getValueObjectFromSt.month,
+          day = _getValueObjectFromSt.day;
+        return {
+          year: year,
+          month: month,
+          day: day
+        };
       }
       return {};
     },
@@ -1431,15 +1441,11 @@
   }
   function getInitialTime(jdp) {
     var _jdp$input11;
-    var defaultInit = getCurrentTime();
-    var initTime = ((_jdp$input11 = jdp.input) == null ? void 0 : _jdp$input11.value) || jdp.options.initTime || defaultInit;
-    if (!isString(initTime)) {
-      return initTime;
+    var inputValue = ((_jdp$input11 = jdp.input) == null ? void 0 : _jdp$input11.value) || "";
+    if (isValidTimeString(jdp, inputValue)) {
+      return getValueObjectFromString(jdp, inputValue);
     }
-    if (isValidTimeString(jdp, initTime)) {
-      return getValueObjectFromString(jdp, initTime);
-    }
-    return defaultInit;
+    return jdp.options.initTime || getCurrentTime();
   }
   function resetCurrentInputState(jdp) {
     jdp._initDate = null;
