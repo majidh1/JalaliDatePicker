@@ -280,7 +280,7 @@ jalaliDatepicker.startWatch({
 | `maxTime` | `undefined` | Maximum allowed time. Can be an object or `"attr"` |
 | `today` | System date | Date used for the today highlight and today button |
 | `selector` | `"input[data-jdp]"` | Selector used by automatic showing |
-| `container` | `"body"` | Parent where the datepicker and overlay are created |
+| `container` | Automatic | The picker and overlay use the closest `dialog[open]` or `[aria-modal="true"]`, falling back to `body`. An explicit container takes precedence. |
 | `zIndex` | `1000` | Datepicker z-index |
 | `autoShow` | `true` | Automatically shows on focus |
 | `autoHide` | `true` | Automatically hides when clicking outside the datepicker and input |

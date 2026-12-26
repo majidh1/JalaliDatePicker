@@ -1,3 +1,4 @@
+function _extends() { return _extends = Object.assign ? Object.assign.bind() : function (n) { for (var e = 1; e < arguments.length; e++) { var t = arguments[e]; for (var r in t) ({}).hasOwnProperty.call(t, r) && (n[r] = t[r]); } return n; }, _extends.apply(null, arguments); }
 (function (_window$navigator) {
   "use strict";
 
@@ -206,7 +207,7 @@
     };
   };
   var normalizeMinMaxDate = function normalizeMinMaxDate(jdp, dateObj, updateObj) {
-    var _dateObj = _extend(dateObj || {}, updateObj || {});
+    var _dateObj = _extend(_extend({}, dateObj || {}), updateObj || {});
     var fallbackDate = getFallbackDate(jdp);
     var maxDate = jdp.options.maxDate;
     var minDate = jdp.options.minDate;
@@ -222,8 +223,8 @@
       month: month,
       day: day
     };
-    if (minDate && getDateNumber(normalizedDate) < getDateNumber(minDate)) return minDate;
-    if (maxDate && getDateNumber(normalizedDate) > getDateNumber(maxDate)) return maxDate;
+    if (minDate && getDateNumber(normalizedDate) < getDateNumber(minDate)) return _extends({}, minDate);
+    if (maxDate && getDateNumber(normalizedDate) > getDateNumber(maxDate)) return _extends({}, maxDate);
     return normalizedDate;
   };
   var normalizeMinMaxTime = function normalizeMinMaxTime(jdp, timeObj, updateObj) {
@@ -601,6 +602,14 @@
   var setInnerHTML = function setInnerHTML(element, html) {
     element.innerHTML = html;
   };
+  var resolveParent = function resolveParent(parent) {
+    if (!isString(parent)) return parent;
+    var element = window.document.querySelector(parent);
+    if (!element) {
+      throw new Error("Parent element not found: " + parent);
+    }
+    return element;
+  };
   var createElement = function createElement(tag, parent, eventNames, event, content, contentMode) {
     if (contentMode === void 0) {
       contentMode = "text";
@@ -609,15 +618,7 @@
     tag = splits.shift() || "div";
     var className = splits;
     var element = window.document.createElement(tag);
-    if (isString(parent)) {
-      var parentElement = window.document.querySelector(parent);
-      if (!parentElement) {
-        throw new Error("Parent element not found: " + parent);
-      }
-      parentElement.appendChild(element);
-    } else {
-      parent.appendChild(element);
-    }
+    resolveParent(parent).appendChild(element);
     if (className.length) {
       element.className = className.join(" ");
     }
@@ -1079,7 +1080,7 @@
       }
       return internalOptions;
     }
-    setDefaultValue("container", "body");
+    setDefaultValue("container", "");
     setDefaultValue("selector", "input[data-jdp]");
     setDefaultValue("zIndex", 1e3);
     setDefaultValue("autoShow", true);
@@ -1258,6 +1259,10 @@
       var _this = this;
       resetCurrentInputState(this);
       this.input = input;
+      var host = this.options.container ? resolveParent(this.options.container) : (input.closest == null ? void 0 : input.closest('dialog[open], [aria-modal="true"]')) || document.body;
+      var picker = this.dpContainer;
+      if (picker.parentElement !== host) host.appendChild(picker);
+      if (this.overlayElement && this.overlayElement.parentElement !== host) host.appendChild(this.overlayElement);
       setSelectedDatesFromInput(this);
       this._draw();
       setReadOnly(input, this.options);
