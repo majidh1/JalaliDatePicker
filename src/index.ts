@@ -15,7 +15,7 @@ import {
 	areSameDates
 } from "./utils";
 import { extend, clone, isString, isNotObjectOrIsEmptyObject } from "./utils/object";
-import { getScrollParent, getEventTarget, containsDom, triggerEvent, createElement } from "./utils/dom";
+import { getScrollParent, getEventTarget, containsDom, triggerEvent, createElement, resolveParent } from "./utils/dom";
 import { jalaliToday } from "./utils/jalali";
 import {
 	CONTAINER_ELEMENT_QUERY,
@@ -100,6 +100,13 @@ const jalaliDatepicker: JalaliDatePicker = {
 	show(input: HTMLInputElement) {
 		resetCurrentInputState(this);
 		this.input = input;
+		// Keep the shared picker within the active modal's focus trap when switching inputs.
+		const host = this.options.container
+			? resolveParent(this.options.container)
+			: input.closest?.("dialog[open], [aria-modal=\"true\"]") || document.body;
+		const picker = this.dpContainer;
+		if (picker.parentElement !== host) host.appendChild(picker);
+		if (this.overlayElement && this.overlayElement.parentElement !== host) host.appendChild(this.overlayElement);
 		setSelectedDatesFromInput(this);
 		this._draw();
 		setReadOnly(input, this.options);

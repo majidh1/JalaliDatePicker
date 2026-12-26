@@ -31,6 +31,52 @@ beforeEach(() => {
 });
 
 describe("jalaliDatepicker public API", () => {
+	it("keeps dropdown focus inside a modal and reuses the picker when switching inputs", async () => {
+		document.body.innerHTML = "<input id=\"outside\"><div role=\"dialog\" aria-modal=\"true\" tabindex=\"-1\"><input id=\"inside\"></div>";
+		const modal = document.querySelector<HTMLElement>("[role=\"dialog\"]") as HTMLElement;
+		const jdp = await loadDatepicker();
+		jdp.startWatch({ time: true });
+		const outside = document.querySelector<HTMLInputElement>("#outside") as HTMLInputElement;
+		jdp.show(outside);
+		const picker = document.querySelector<HTMLElement>("jdp-container") as HTMLElement;
+		const overlay = document.querySelector("jdp-overlay") as HTMLElement;
+		jdp.show(modal.querySelector("input") as HTMLInputElement);
+
+		// Like Bootstrap, return focus to the modal if a control outside it receives focus.
+		const trap = (event: FocusEvent) => {
+			if (!modal.contains(event.target as Node)) modal.focus();
+		};
+		document.addEventListener("focusin", trap);
+		try {
+			const controls = picker.querySelectorAll("select");
+			expect(controls.length).toBeGreaterThanOrEqual(4);
+			for (const control of controls) {
+				control.focus();
+				expect(document.activeElement).toBe(control);
+			}
+		} finally {
+			document.removeEventListener("focusin", trap);
+		}
+		expect(overlay.parentElement).toBe(modal);
+		jdp.show(outside);
+		expect(picker.parentElement).toBe(document.body);
+		expect(overlay.parentElement).toBe(document.body);
+		expect(document.querySelectorAll("jdp-container")).toHaveLength(1);
+	});
+
+	it("uses the nearest open dialog unless a container was explicitly configured", async () => {
+		document.body.innerHTML = "<div aria-modal=\"true\"><dialog open><input></dialog></div>";
+		const input = document.querySelector("input") as HTMLInputElement;
+		const jdp = await loadDatepicker();
+		jdp.startWatch();
+		jdp.show(input);
+		expect(document.querySelector("jdp-container")?.parentElement).toBe(input.parentElement);
+		jdp.updateOptions({ container: "body" });
+		jdp.show(input);
+		expect(document.querySelector("jdp-container")?.parentElement).toBe(document.body);
+		expect(document.querySelector("jdp-overlay")?.parentElement).toBe(document.body);
+	});
+
 	it("initializes and responds after document.body is created", async () => {
 		const jdp = await loadDatepicker();
 		const oldBody = document.body;

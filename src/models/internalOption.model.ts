@@ -135,7 +135,8 @@ const normalizeOptions = (
 		}
 		return internalOptions;
 	}
-	setDefaultValue("container", "body");
+	// An explicit "body" must still override automatic modal detection.
+	setDefaultValue("container", "");
 	setDefaultValue("selector", "input[data-jdp]");
 	setDefaultValue("zIndex", 1000);
 	setDefaultValue("autoShow", true);

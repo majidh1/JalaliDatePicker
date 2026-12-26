@@ -282,7 +282,7 @@ jalaliDatepicker.startWatch({
 | `maxTime` | `undefined` | حداکثر زمان مجاز. می‌تواند object یا `"attr"` باشد |
 | `today` | تاریخ سیستم | تاریخ امروز برای highlight و دکمه امروز |
 | `selector` | `"input[data-jdp]"` | selector مربوط به نمایش خودکار |
-| `container` | `"body"` | محل ساخته شدن datepicker و overlay |
+| `container` | خودکار | تقویم و لایه پس‌زمینه در نزدیک‌ترین `dialog[open]` یا `[aria-modal="true"]` و در غیر این صورت در `body` قرار می‌گیرند. مقدار صریح اولویت دارد. |
 | `zIndex` | `1000` | z-index datepicker |
 | `autoShow` | `true` | نمایش خودکار هنگام focus روی inputهای مطابق selector |
 | `autoHide` | `true` | بستن خودکار هنگام کلیک بیرون از datepicker و input |

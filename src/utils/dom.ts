@@ -58,6 +58,15 @@ export const setInnerHTML = (element: HTMLElement, html: string): void => {
 	element.innerHTML = html;
 };
 
+export const resolveParent = (parent: string | HTMLElement): Element => {
+	if (!isString(parent)) return parent;
+	const element = window.document.querySelector(parent);
+	if (!element) {
+		throw new Error(`Parent element not found: ${parent}`);
+	}
+	return element;
+};
+
 export const createElement = (
 	tag: string,
 	parent: string | HTMLElement,
@@ -71,15 +80,7 @@ export const createElement = (
 	const className = splits;
 	const element = window.document.createElement(tag);
 
-	if (isString(parent)) {
-		const parentElement = window.document.querySelector(parent);
-		if (!parentElement) {
-			throw new Error(`Parent element not found: ${parent}`);
-		}
-		parentElement.appendChild(element);
-	} else {
-		parent.appendChild(element);
-	}
+	resolveParent(parent).appendChild(element);
 	if (className.length) {
 		element.className = className.join(" ");
 	}
