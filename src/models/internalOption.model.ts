@@ -19,9 +19,9 @@ import {
 	TODAY_DATE_OPTION_NAMES
 } from "../constants";
 import { DateObject, JalaliDatePickerOptions, TimeObject, SeparatorChars, JalaliDatePicker, ValueObject, DayOptions } from "./types";
-import { getValueObjectFromString, isValidDateString, isValidTimeParts, isValidTimeString } from "../utils";
+import { getValueObjectFromString, isValidDateString, isValidTimeParts, isValidTimeString, normalizeDigits } from "../utils";
 import { jalaliToday } from "../utils/jalali";
-import { clone, isNotObjectOrIsEmptyObject, isString, isFunction } from "../utils/object";
+import { clone, isString, isFunction } from "../utils/object";
 
 const isMobile = /iphone|ipod|android|ie|blackberry|fennec/.test(window.navigator?.userAgent?.toLowerCase());
 
@@ -37,7 +37,7 @@ const getTimeValueObjectFromParts = (parts: string[], hasSecond: boolean): Value
 };
 
 const getTimeValueObjectFromTimeOnlyString = (jdp: JalaliDatePicker, timeString: string) =>
-	getTimeValueObjectFromParts(timeString.split(jdp.options.separatorChars.time), jdp.options.hasSecond);
+	getTimeValueObjectFromParts(normalizeDigits(timeString).split(jdp.options.separatorChars.time), jdp.options.hasSecond);
 
 const normalizeSelectionMode = (mode: string | null | undefined) => (mode && SELECTION_MODE_NAMES.indexOf(mode) > -1 ? mode : "single");
 const normalizeBooleanAttr = (value: string | null | undefined, defaultValue: boolean) => {
@@ -49,16 +49,9 @@ const normalizeOptions = (
 	externalOptions: Partial<JalaliDatePickerOptions>,
 	internalOptions: JalaliDatePickerInternalOptions,
 	jdp: JalaliDatePicker
-): JalaliDatePickerInternalOptions => {
+): void => {
 	const setDefaultValue = <K extends keyof JalaliDatePickerOptions>(propertyName: K, defaultValue: NonNullable<JalaliDatePickerInternalOptions[K]>) => {
-		const extValue = externalOptions[propertyName];
-		const intValue = internalOptions[propertyName];
-		const externalValue = TODAY_DATE_OPTION_NAMES.indexOf(propertyName as string) > -1 && extValue === MIN_MAX_TODAY_SETTING ? internalOptions.today : extValue;
-		const descriptor = Object.getOwnPropertyDescriptor(internalOptions, propertyName);
-		if (descriptor?.get && !descriptor.set) {
-			delete internalOptions[propertyName];
-		}
-		internalOptions[propertyName] = (externalValue ?? intValue ?? defaultValue) as JalaliDatePickerInternalOptions[K];
+		internalOptions[propertyName] = (externalOptions[propertyName] ?? internalOptions[propertyName] ?? defaultValue) as JalaliDatePickerInternalOptions[K];
 	};
 	const getDateOrTimeDefaultFromAttr = (attrName: string, isTime?: boolean): ValueObject | {} => {
 		let attrVal: ValueObject | string | null | undefined = jdp.input?.getAttribute(attrName);
@@ -80,61 +73,37 @@ const normalizeOptions = (
 		if (isValidDateString(jdp, attrVal)) return getValueObjectFromString(jdp, attrVal);
 		return {};
 	};
-	const getAttrGetter = (
-		propertyName: keyof Pick<
-			JalaliDatePickerOptions,
-			"date" | "time" | "minDate" | "maxDate" | "minTime" | "maxTime" | "initDate" | "targetValueInput" | "targetValueType" | "mode" | "hasSecond"
-		>
-	) => {
+	const getAttrGetter = (propertyName: keyof typeof ATTR_OPTION_NAMES) => {
 		if (propertyName === "targetValueInput") return () => jdp.input?.getAttribute(TARGET_VALUE_INPUT_ATTR_NAME);
 		if (propertyName === "targetValueType") return () => jdp.input?.getAttribute(TARGET_VALUE_TYPE_ATTR_NAME);
 		if (propertyName === "mode") return () => normalizeSelectionMode(jdp.input?.getAttribute(MODE_ATTR_NAME));
 		if (propertyName === "hasSecond") return () => normalizeBooleanAttr(jdp.input?.getAttribute(ATTR_OPTION_NAMES.hasSecond), true);
-		const attrName = ATTR_OPTION_NAMES[propertyName as keyof typeof ATTR_OPTION_NAMES];
+		const attrName = ATTR_OPTION_NAMES[propertyName];
 		const isTime = TIME_ATTR_OPTION_NAMES.indexOf(propertyName) > -1;
 		return () => getDateOrTimeDefaultFromAttr(attrName, isTime);
 	};
-	function setDefinePropertyFromAttr(
-		propertyName: keyof Pick<
-			JalaliDatePickerOptions,
-			"date" | "time" | "minDate" | "maxDate" | "minTime" | "maxTime" | "initDate" | "targetValueInput" | "targetValueType" | "mode" | "hasSecond"
-		>
-	) {
-		if (externalOptions[propertyName] === OPTION_ATTR_SETTING || propertyName === "date" || propertyName === "time") {
-			if (propertyName !== "date" && propertyName !== "time") {
-				delete internalOptions[propertyName];
-			}
+	const setInputOption = (name: keyof typeof ATTR_OPTION_NAMES | "date" | "time", defaultValue?: boolean | "single") => {
+		// Keep the existing binding without reading the active input during a partial update.
+		const previous = Object.getOwnPropertyDescriptor(internalOptions, name);
+		if (externalOptions[name] === undefined && (previous?.get || previous?.value !== undefined)) return;
 
-			let getterFunc: () => unknown = () => ({});
-
-			if (propertyName === "date") {
-				const _date = externalOptions.date ?? internalOptions.date;
-				delete (internalOptions as Partial<JalaliDatePickerInternalOptions>)[propertyName];
-
-				getterFunc = () =>
-					!jdp.input?.hasAttribute(ONLY_TIME_ATTR_SETTING_MAX_ATTR_NAME) && (_date || jdp.input?.hasAttribute(ONLY_DATE_ATTR_SETTING_MAX_ATTR_NAME));
-			} else if (propertyName === "time") {
-				const _time = externalOptions.time ?? internalOptions.time;
-				delete (internalOptions as Partial<JalaliDatePickerInternalOptions>)[propertyName];
-
-				getterFunc = () =>
-					!jdp.input?.hasAttribute(ONLY_DATE_ATTR_SETTING_MAX_ATTR_NAME) && (_time || jdp.input?.hasAttribute(ONLY_TIME_ATTR_SETTING_MAX_ATTR_NAME));
-			} else {
-				getterFunc = getAttrGetter(propertyName);
-			}
-
-			window.Object.defineProperty(internalOptions, propertyName, {
-				get: getterFunc,
-				enumerable: true,
-				configurable: true
-			});
-		} else {
-			const _temp = internalOptions[propertyName];
-			delete internalOptions[propertyName];
-			setDefaultValue(propertyName, _temp as any);
+		const value = externalOptions[name] ?? defaultValue;
+		let get: (() => unknown) | undefined;
+		if (name === "date" || name === "time") {
+			const only = name === "date" ? ONLY_DATE_ATTR_SETTING_MAX_ATTR_NAME : ONLY_TIME_ATTR_SETTING_MAX_ATTR_NAME;
+			const other = name === "date" ? ONLY_TIME_ATTR_SETTING_MAX_ATTR_NAME : ONLY_DATE_ATTR_SETTING_MAX_ATTR_NAME;
+			get = () => !jdp.input?.hasAttribute(other) && (value || !!jdp.input?.hasAttribute(only));
+		} else if (value === OPTION_ATTR_SETTING) {
+			get = getAttrGetter(name);
+		} else if (value === MIN_MAX_TODAY_SETTING && TODAY_DATE_OPTION_NAMES.indexOf(name) !== -1) {
+			get = () => internalOptions.today;
 		}
-		return internalOptions;
-	}
+		Object.defineProperty(internalOptions, name, {
+			configurable: true,
+			enumerable: true,
+			...(get ? { get } : { value, writable: true })
+		});
+	};
 	setDefaultValue("container", "body");
 	setDefaultValue("selector", "input[data-jdp]");
 	setDefaultValue("zIndex", 1000);
@@ -151,9 +120,6 @@ const normalizeOptions = (
 	setDefaultValue("showEmptyBtn", true);
 	setDefaultValue("showCloseBtn", isMobile);
 	setDefaultValue("showSelectTimeBtnAlways", false);
-	setDefaultValue("hasSecond", true);
-	setDefaultValue("date", true);
-	setDefaultValue("time", false);
 	setDefaultValue("days", DEFAULT_DAYS);
 	setDefaultValue("months", DEFAULT_MONTHS);
 	setDefaultValue("separatorChars", DEFAULT_SEPARATOR_CHARS);
@@ -169,7 +135,6 @@ const normalizeOptions = (
 	setDefaultValue("position", "left");
 	setDefaultValue("minuteIncrement", 1);
 	setDefaultValue("hourIncrement", 1);
-	setDefaultValue("mode", "single");
 	setDefaultValue("rangeSeparator", DEFAULT_RANGE_SEPARATOR);
 	setDefaultValue("multipleSeparator", DEFAULT_MULTIPLE_SEPARATOR);
 
@@ -177,23 +142,18 @@ const normalizeOptions = (
 	if (externalOptions.initTime && externalOptions.initTime !== MIN_MAX_TODAY_SETTING && externalOptions.initTime !== OPTION_ATTR_SETTING) {
 		internalOptions.initTime = externalOptions.initTime;
 	}
-	if (externalOptions.initDate === MIN_MAX_TODAY_SETTING) internalOptions.initDate = internalOptions.today;
-	if (externalOptions.minDate === MIN_MAX_TODAY_SETTING) internalOptions.minDate = internalOptions.today;
-	if (externalOptions.maxDate === MIN_MAX_TODAY_SETTING) internalOptions.maxDate = internalOptions.today;
 
-	internalOptions = setDefinePropertyFromAttr("time");
-	internalOptions = setDefinePropertyFromAttr("date");
-	internalOptions = setDefinePropertyFromAttr("initDate");
-	internalOptions = setDefinePropertyFromAttr("minDate");
-	internalOptions = setDefinePropertyFromAttr("maxDate");
-	internalOptions = setDefinePropertyFromAttr("minTime");
-	internalOptions = setDefinePropertyFromAttr("maxTime");
-	internalOptions = setDefinePropertyFromAttr("targetValueInput");
-	internalOptions = setDefinePropertyFromAttr("targetValueType");
-	internalOptions = setDefinePropertyFromAttr("mode");
-	internalOptions = setDefinePropertyFromAttr("hasSecond");
-
-	return internalOptions;
+	setInputOption("time", false);
+	setInputOption("date", true);
+	setInputOption("initDate");
+	setInputOption("minDate");
+	setInputOption("maxDate");
+	setInputOption("minTime");
+	setInputOption("maxTime");
+	setInputOption("targetValueInput");
+	setInputOption("targetValueType");
+	setInputOption("mode", "single");
+	setInputOption("hasSecond", true);
 };
 
 export class JalaliDatePickerInternalOptions implements JalaliDatePickerOptions {
@@ -245,7 +205,7 @@ export class JalaliDatePickerInternalOptions implements JalaliDatePickerOptions 
 	multipleSeparator: string;
 
 	constructor(externalOptions: Partial<JalaliDatePickerOptions>, jdp: JalaliDatePicker) {
-		normalizeOptions(externalOptions || {}, isNotObjectOrIsEmptyObject(jdp.options) ? this : jdp.options, jdp);
+		normalizeOptions(externalOptions || {}, this, jdp);
 	}
 
 	update(externalOptions: Partial<JalaliDatePickerOptions>, jdp: JalaliDatePicker) {

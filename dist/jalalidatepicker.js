@@ -176,6 +176,13 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
   var isMultiDateMode = function isMultiDateMode(jdp) {
     return jdp.options.date && (jdp.options.mode === "range" || jdp.options.mode === "multiple");
   };
+  var normalizeDigits = function normalizeDigits(value) {
+    return value.replace(/[۰-۹]/g, function (digit) {
+      return String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit));
+    }).replace(/[٠-٩]/g, function (digit) {
+      return String("٠١٢٣٤٥٦٧٨٩".indexOf(digit));
+    });
+  };
   var isValidYear = function isValidYear(year) {
     return !isNaN(year) && year >= 1e3 && year <= 1999;
   };
@@ -191,7 +198,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
   var hasValidPartLengths = function hasValidPartLengths(parts, lengths) {
     if (parts.length !== lengths.length) return false;
     for (var i = 0; i < parts.length; i++) {
-      if (parts[i].length !== lengths[i]) return false;
+      if (parts[i].length !== lengths[i] || !/^\d+$/.test(parts[i])) return false;
     }
     return true;
   };
@@ -225,45 +232,45 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     if (maxDate && getDateNumber(normalizedDate) > getDateNumber(maxDate)) return _extends({}, maxDate);
     return normalizedDate;
   };
-  var normalizeMinMaxTime = function normalizeMinMaxTime(jdp, timeObj, updateObj) {
-    var initTime = getFallbackTime(jdp);
-    var _timeObj = _extends({}, initTime, timeObj, updateObj);
-    var maxTime = jdp.options.maxTime;
-    var minTime = jdp.options.minTime;
-    var hour = _timeObj.hour,
-      minute = _timeObj.minute,
-      second = _timeObj.second;
-    if (isNaN(hour) || hour < 0 || hour > 23) {
-      hour = initTime.hour;
-    } else {
-      if (minTime && hour < minTime.hour) {
-        hour = minTime.hour;
-      } else if (maxTime && hour > maxTime.hour) {
-        hour = maxTime.hour;
-      }
-    }
-    if (isNaN(minute) || minute < 0 || minute > 59) {
-      minute = initTime.minute;
-    } else {
-      if (minTime && hour <= minTime.hour && minute < minTime.minute) {
-        minute = minTime.minute;
-      } else if (maxTime && hour >= maxTime.hour && minute > maxTime.minute) {
-        minute = maxTime.minute;
-      }
-    }
-    if (isNaN(second) || second < 0 || second > 59) {
-      second = initTime.second;
-    } else {
-      if (minTime && hour <= minTime.hour && minute <= minTime.minute && second < minTime.second) {
-        second = minTime.second;
-      } else if (maxTime && hour >= maxTime.hour && minute >= maxTime.minute && second > maxTime.second) {
-        second = maxTime.second;
-      }
-    }
+  var getTimePartRange = function getTimePartRange(jdp, time, part) {
+    var _getLimit, _getLimit2;
+    var _jdp$options = jdp.options,
+      minTime = _jdp$options.minTime,
+      maxTime = _jdp$options.maxTime,
+      hourIncrement = _jdp$options.hourIncrement,
+      minuteIncrement = _jdp$options.minuteIncrement;
+    var getLimit = function getLimit(limit) {
+      if (!limit) return;
+      if (part !== "hour" && time.hour !== limit.hour) return;
+      if (part === "second" && time.minute !== limit.minute) return;
+      return limit[part];
+    };
+    var increment = part === "hour" ? hourIncrement : part === "minute" ? minuteIncrement : 1;
     return {
-      hour: hour,
-      minute: minute,
-      second: second
+      min: (_getLimit = getLimit(minTime)) != null ? _getLimit : 0,
+      max: (_getLimit2 = getLimit(maxTime)) != null ? _getLimit2 : part === "hour" ? 23 : 59,
+      step: increment > 0 && increment % 1 === 0 ? increment : 1
+    };
+  };
+  var normalizeMinMaxTime = function normalizeMinMaxTime(jdp, timeObj, updateObj) {
+    var fallback = getFallbackTime(jdp);
+    var time = _extends({}, fallback, timeObj, updateObj);
+    var normalize = function normalize(part) {
+      var _getTimePartRange = getTimePartRange(jdp, time, part),
+        min = _getTimePartRange.min,
+        max = _getTimePartRange.max,
+        step = _getTimePartRange.step;
+      var value = time[part];
+      var valid = value >= 0 && value <= (part === "hour" ? 23 : 59) ? value : fallback[part];
+      var bounded = Math.max(min, Math.min(max, valid));
+      return min + Math.floor((bounded - min) / step) * step;
+    };
+    time.hour = normalize("hour");
+    time.minute = normalize("minute");
+    return {
+      hour: time.hour,
+      minute: time.minute,
+      second: normalize("second")
     };
   };
   var getValidYears = function getValidYears(jdp) {
@@ -332,19 +339,19 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     var datePattern = jdp.options.date ? "\\d{4}" + dateSeparator + "\\d{2}" + dateSeparator + "\\d{2}" : "";
     var timePattern = jdp.options.time ? "\\d{2}" + timeSeparator + "\\d{2}" + (jdp.options.hasSecond ? timeSeparator + "\\d{2}" : "") : "";
     var regex = new RegExp("^" + datePattern + (datePattern && timePattern ? betweenSeparator : "") + timePattern + "$");
-    return regex.test(str);
+    return regex.test(normalizeDigits(str)) && (!jdp.options.date || isValidDateString(jdp, str));
   };
   var getDatePartsFromString = function getDatePartsFromString(jdp, str) {
     if (!jdp.options.date) return [];
-    return str.substr(0, getDateStringLength(jdp)).split(jdp.options.separatorChars.date);
+    return normalizeDigits(str.slice(0, getDateStringLength(jdp))).split(jdp.options.separatorChars.date);
   };
   var getTimePartsFromString = function getTimePartsFromString(jdp, str) {
     var sepOpt = jdp.options.separatorChars;
     if (jdp.options.date) {
       var timeStart = getDateStringLength(jdp) + sepOpt.between.length;
-      return jdp.options.time && str.length > timeStart ? str.substr(timeStart).split(sepOpt.time) : [];
+      return jdp.options.time && str.length > timeStart ? normalizeDigits(str.slice(timeStart)).split(sepOpt.time) : [];
     }
-    return str.split(sepOpt.time);
+    return normalizeDigits(str).split(sepOpt.time);
   };
   var isValidTimeParts = function isValidTimeParts(parts, hasSecond) {
     return hasValidPartLengths(parts, hasSecond ? [2, 2, 2] : [2, 2]);
@@ -413,22 +420,29 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     var selectedDates = [];
     for (var i = 0; i < dateParts.length; i++) {
       var dateValue = dateParts[i].trim();
-      if (isValidDateString(jdp, dateValue)) {
-        var dateObject = getValueObjectFromString(jdp, dateValue);
-        selectedDates.push({
-          year: dateObject.year,
-          month: dateObject.month,
-          day: dateObject.day
-        });
-      }
+      if (dateValue.length !== getDateStringLength(jdp)) continue;
+      var date = parseDate(jdp, dateValue);
+      if (date && isValidDate(jdp, date.year, date.month, date.day)) selectedDates.push(date);
     }
     return mode === "range" ? sortDates(selectedDates).slice(0, 2) : selectedDates;
   };
+  var parseDate = function parseDate(jdp, str) {
+    if (!str) return;
+    var parts = getDatePartsFromString(jdp, str);
+    if (!hasValidPartLengths(parts, [4, 2, 2])) return;
+    var _parts$map = parts.map(Number),
+      year = _parts$map[0],
+      month = _parts$map[1],
+      day = _parts$map[2];
+    if (!isValidYear(year) || !isValidMonth(month) || day < 1 || day > getDaysInMonth(year, month)) return;
+    return {
+      year: year,
+      month: month,
+      day: day
+    };
+  };
   var isValidDateString = function isValidDateString(jdp, str) {
-    if (!str) {
-      return false;
-    }
-    return hasValidPartLengths(getDatePartsFromString(jdp, str), [4, 2, 2]);
+    return !!parseDate(jdp, str);
   };
   var isValidTimeString = function isValidTimeString(jdp, str) {
     if (!str) {
@@ -638,80 +652,26 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     });
     return data;
   };
-  var getArrayNumbersStringTo = function getArrayNumbersStringTo(min, max, increment) {
-    var items = [];
-    if (!increment || increment <= 0) {
-      increment = 1;
-    }
-    for (var i = min; i <= max; i += increment) items.push(addLeadingZero(i));
-    return items;
-  };
   var getSelectedTimePart = function getSelectedTimePart(event) {
     return Number(event.target.value);
   };
-  var getMinTime = function getMinTime(jdp) {
-    return _extend({
-      hour: 0,
-      minute: 0,
-      second: 0
-    }, jdp.options.minTime || {});
-  };
-  var getMaxTime = function getMaxTime(jdp) {
-    return _extend({
-      hour: 23,
-      minute: 59,
-      second: 59
-    }, jdp.options.maxTime || {});
-  };
-  var getMinuteItems = function getMinuteItems(jdp, minTime, maxTime) {
-    if (minTime.hour === maxTime.hour) {
-      return getArrayNumbersStringTo(minTime.minute, maxTime.minute, jdp.options.minuteIncrement);
-    }
-    if (jdp.initTime.hour === minTime.hour) {
-      return getArrayNumbersStringTo(minTime.minute, 59, jdp.options.minuteIncrement);
-    }
-    if (jdp.initTime.hour === maxTime.hour) {
-      return getArrayNumbersStringTo(0, maxTime.minute, jdp.options.minuteIncrement);
-    }
-    return getArrayNumbersStringTo(0, 59, jdp.options.minuteIncrement);
-  };
-  var getSecondItems = function getSecondItems(jdp, minTime, maxTime) {
-    if (minTime.hour === maxTime.hour && minTime.minute === maxTime.minute) {
-      return getArrayNumbersStringTo(minTime.second, maxTime.second);
-    }
-    if (jdp.initTime.hour === minTime.hour && jdp.initTime.minute === minTime.minute) {
-      return getArrayNumbersStringTo(minTime.second, 59);
-    }
-    if (jdp.initTime.hour === maxTime.hour && jdp.initTime.minute === maxTime.minute) {
-      return getArrayNumbersStringTo(0, maxTime.second);
-    }
-    return getArrayNumbersStringTo(0, 59);
-  };
   var timeDropdownRender = function timeDropdownRender(jdp, timePickerContainer, type) {
-    var getItemForType = function getItemForType() {
-      var minTime = getMinTime(jdp);
-      var maxTime = getMaxTime(jdp);
-      if (type === "hour") {
-        return getArrayNumbersStringTo(minTime.hour, maxTime.hour, jdp.options.hourIncrement);
-      }
-      if (type === "minute") {
-        return getMinuteItems(jdp, minTime, maxTime);
-      }
-      return getSecondItems(jdp, minTime, maxTime);
-    };
     var container = createElement(TIME_DROPDOWN_PARENT_ELEMENT_QUERY, timePickerContainer);
     var dropdownContainer = createElement("select", container, EVENT_CHANGE_TIME_DROPDOWN_STR, function (event) {
       var _jdp$setValue;
       jdp.setValue((_jdp$setValue = {}, _jdp$setValue[type] = getSelectedTimePart(event), _jdp$setValue));
     });
     dropdownContainer.tabIndex = -1;
-    var items = getItemForType();
-    for (var i = 0; i < items.length; i++) {
-      var currentItem = items[i];
+    var _getTimePartRange2 = getTimePartRange(jdp, jdp.initTime, type),
+      min = _getTimePartRange2.min,
+      max = _getTimePartRange2.max,
+      step = _getTimePartRange2.step;
+    for (var i = min; i <= max; i += step) {
+      var currentItem = addLeadingZero(i);
       var optionElement = createElement("option", dropdownContainer);
-      optionElement.value = currentItem.toString();
+      optionElement.value = currentItem;
       optionElement.text = toPersianDigitsIfNeeded(currentItem, jdp.options.persianDigits).toString();
-      optionElement.selected = Number(currentItem) === jdp.initTime[type];
+      optionElement.selected = i === jdp.initTime[type];
     }
   };
   var renderTimePicker = function renderTimePicker(jdp) {
@@ -980,7 +940,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     };
   };
   var getTimeValueObjectFromTimeOnlyString = function getTimeValueObjectFromTimeOnlyString(jdp, timeString) {
-    return getTimeValueObjectFromParts(timeString.split(jdp.options.separatorChars.time), jdp.options.hasSecond);
+    return getTimeValueObjectFromParts(normalizeDigits(timeString).split(jdp.options.separatorChars.time), jdp.options.hasSecond);
   };
   var normalizeSelectionMode = function normalizeSelectionMode(mode) {
     return mode && SELECTION_MODE_NAMES.indexOf(mode) > -1 ? mode : "single";
@@ -991,15 +951,8 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
   };
   var normalizeOptions = function normalizeOptions(externalOptions, internalOptions, jdp) {
     var setDefaultValue = function setDefaultValue(propertyName, defaultValue) {
-      var _ref;
-      var extValue = externalOptions[propertyName];
-      var intValue = internalOptions[propertyName];
-      var externalValue = TODAY_DATE_OPTION_NAMES.indexOf(propertyName) > -1 && extValue === MIN_MAX_TODAY_SETTING ? internalOptions.today : extValue;
-      var descriptor = Object.getOwnPropertyDescriptor(internalOptions, propertyName);
-      if (descriptor != null && descriptor.get && !descriptor.set) {
-        delete internalOptions[propertyName];
-      }
-      internalOptions[propertyName] = (_ref = externalValue != null ? externalValue : intValue) != null ? _ref : defaultValue;
+      var _ref, _externalOptions$prop;
+      internalOptions[propertyName] = (_ref = (_externalOptions$prop = externalOptions[propertyName]) != null ? _externalOptions$prop : internalOptions[propertyName]) != null ? _ref : defaultValue;
     };
     var getDateOrTimeDefaultFromAttr = function getDateOrTimeDefaultFromAttr(attrName, isTime) {
       var _jdp$input3;
@@ -1039,45 +992,36 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
         return getDateOrTimeDefaultFromAttr(attrName, isTime);
       };
     };
-    function setDefinePropertyFromAttr(propertyName) {
-      if (externalOptions[propertyName] === OPTION_ATTR_SETTING || propertyName === "date" || propertyName === "time") {
-        if (propertyName !== "date" && propertyName !== "time") {
-          delete internalOptions[propertyName];
-        }
-        var getterFunc = function getterFunc() {
-          return {};
+    var setInputOption = function setInputOption(name, defaultValue) {
+      var _externalOptions$name;
+      var previous = Object.getOwnPropertyDescriptor(internalOptions, name);
+      if (externalOptions[name] === void 0 && (previous != null && previous.get || (previous == null ? void 0 : previous.value) !== void 0)) return;
+      var value = (_externalOptions$name = externalOptions[name]) != null ? _externalOptions$name : defaultValue;
+      var get;
+      if (name === "date" || name === "time") {
+        var only = name === "date" ? ONLY_DATE_ATTR_SETTING_MAX_ATTR_NAME : ONLY_TIME_ATTR_SETTING_MAX_ATTR_NAME;
+        var other = name === "date" ? ONLY_TIME_ATTR_SETTING_MAX_ATTR_NAME : ONLY_DATE_ATTR_SETTING_MAX_ATTR_NAME;
+        get = function get() {
+          var _jdp$input8, _jdp$input9;
+          return !((_jdp$input8 = jdp.input) != null && _jdp$input8.hasAttribute(other)) && (value || !!((_jdp$input9 = jdp.input) != null && _jdp$input9.hasAttribute(only)));
         };
-        if (propertyName === "date") {
-          var _externalOptions$date;
-          var _date = (_externalOptions$date = externalOptions.date) != null ? _externalOptions$date : internalOptions.date;
-          delete internalOptions[propertyName];
-          getterFunc = function getterFunc() {
-            var _jdp$input8, _jdp$input9;
-            return !((_jdp$input8 = jdp.input) != null && _jdp$input8.hasAttribute(ONLY_TIME_ATTR_SETTING_MAX_ATTR_NAME)) && (_date || ((_jdp$input9 = jdp.input) == null ? void 0 : _jdp$input9.hasAttribute(ONLY_DATE_ATTR_SETTING_MAX_ATTR_NAME)));
-          };
-        } else if (propertyName === "time") {
-          var _externalOptions$time;
-          var _time = (_externalOptions$time = externalOptions.time) != null ? _externalOptions$time : internalOptions.time;
-          delete internalOptions[propertyName];
-          getterFunc = function getterFunc() {
-            var _jdp$input0, _jdp$input1;
-            return !((_jdp$input0 = jdp.input) != null && _jdp$input0.hasAttribute(ONLY_DATE_ATTR_SETTING_MAX_ATTR_NAME)) && (_time || ((_jdp$input1 = jdp.input) == null ? void 0 : _jdp$input1.hasAttribute(ONLY_TIME_ATTR_SETTING_MAX_ATTR_NAME)));
-          };
-        } else {
-          getterFunc = getAttrGetter(propertyName);
-        }
-        window.Object.defineProperty(internalOptions, propertyName, {
-          get: getterFunc,
-          enumerable: true,
-          configurable: true
-        });
-      } else {
-        var _temp = internalOptions[propertyName];
-        delete internalOptions[propertyName];
-        setDefaultValue(propertyName, _temp);
+      } else if (value === OPTION_ATTR_SETTING) {
+        get = getAttrGetter(name);
+      } else if (value === MIN_MAX_TODAY_SETTING && TODAY_DATE_OPTION_NAMES.indexOf(name) !== -1) {
+        get = function get() {
+          return internalOptions.today;
+        };
       }
-      return internalOptions;
-    }
+      Object.defineProperty(internalOptions, name, _extends({
+        configurable: true,
+        enumerable: true
+      }, get ? {
+        get: get
+      } : {
+        value: value,
+        writable: true
+      }));
+    };
     setDefaultValue("container", "body");
     setDefaultValue("selector", "input[data-jdp]");
     setDefaultValue("zIndex", 1e3);
@@ -1094,9 +1038,6 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     setDefaultValue("showEmptyBtn", true);
     setDefaultValue("showCloseBtn", isMobile);
     setDefaultValue("showSelectTimeBtnAlways", false);
-    setDefaultValue("hasSecond", true);
-    setDefaultValue("date", true);
-    setDefaultValue("time", false);
     setDefaultValue("days", DEFAULT_DAYS);
     setDefaultValue("months", DEFAULT_MONTHS);
     setDefaultValue("separatorChars", DEFAULT_SEPARATOR_CHARS);
@@ -1112,28 +1053,23 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     setDefaultValue("position", "left");
     setDefaultValue("minuteIncrement", 1);
     setDefaultValue("hourIncrement", 1);
-    setDefaultValue("mode", "single");
     setDefaultValue("rangeSeparator", DEFAULT_RANGE_SEPARATOR);
     setDefaultValue("multipleSeparator", DEFAULT_MULTIPLE_SEPARATOR);
     if (isFunction(externalOptions.dayRendering)) internalOptions.dayRendering = externalOptions.dayRendering;
     if (externalOptions.initTime && externalOptions.initTime !== MIN_MAX_TODAY_SETTING && externalOptions.initTime !== OPTION_ATTR_SETTING) {
       internalOptions.initTime = externalOptions.initTime;
     }
-    if (externalOptions.initDate === MIN_MAX_TODAY_SETTING) internalOptions.initDate = internalOptions.today;
-    if (externalOptions.minDate === MIN_MAX_TODAY_SETTING) internalOptions.minDate = internalOptions.today;
-    if (externalOptions.maxDate === MIN_MAX_TODAY_SETTING) internalOptions.maxDate = internalOptions.today;
-    internalOptions = setDefinePropertyFromAttr("time");
-    internalOptions = setDefinePropertyFromAttr("date");
-    internalOptions = setDefinePropertyFromAttr("initDate");
-    internalOptions = setDefinePropertyFromAttr("minDate");
-    internalOptions = setDefinePropertyFromAttr("maxDate");
-    internalOptions = setDefinePropertyFromAttr("minTime");
-    internalOptions = setDefinePropertyFromAttr("maxTime");
-    internalOptions = setDefinePropertyFromAttr("targetValueInput");
-    internalOptions = setDefinePropertyFromAttr("targetValueType");
-    internalOptions = setDefinePropertyFromAttr("mode");
-    internalOptions = setDefinePropertyFromAttr("hasSecond");
-    return internalOptions;
+    setInputOption("time", false);
+    setInputOption("date", true);
+    setInputOption("initDate");
+    setInputOption("minDate");
+    setInputOption("maxDate");
+    setInputOption("minTime");
+    setInputOption("maxTime");
+    setInputOption("targetValueInput");
+    setInputOption("targetValueType");
+    setInputOption("mode", "single");
+    setInputOption("hasSecond", true);
   };
   var JalaliDatePickerInternalOptions = /*#__PURE__*/function () {
     function JalaliDatePickerInternalOptions(externalOptions, jdp) {
@@ -1183,7 +1119,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       this.mode = void 0;
       this.rangeSeparator = void 0;
       this.multipleSeparator = void 0;
-      normalizeOptions(externalOptions || {}, isNotObjectOrIsEmptyObject(jdp.options) ? this : jdp.options, jdp);
+      normalizeOptions(externalOptions || {}, this, jdp);
     }
     var _proto = JalaliDatePickerInternalOptions.prototype;
     _proto.update = function update(externalOptions, jdp) {
@@ -1199,7 +1135,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       addEventListenerOnInputs(this.options.selector);
     },
     updateOptions: function updateOptions(options) {
-      if (isNotObjectOrIsEmptyObject(this.options)) {
+      if (!(this.options instanceof JalaliDatePickerInternalOptions)) {
         this.options = new JalaliDatePickerInternalOptions(options, this);
       } else {
         this.options.update(options, this);
@@ -1221,8 +1157,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       return this._dpContainer;
     },
     get today() {
-      this._today = this._today || this.options.today || jalaliToday();
-      return this._today;
+      return this.options.today || jalaliToday();
     },
     get inputValue() {
       var _this$input;
@@ -1389,7 +1324,6 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     overlayElement: void 0,
     _scrollParent: void 0,
     _scrollHandler: void 0,
-    _today: void 0,
     _initDate: null,
     _initTime: null,
     selectedDates: [],
@@ -1406,13 +1340,14 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
   function getInitialDate(jdp) {
     var initDate = jdp.options.initDate;
     if (initDate && isDateValue(initDate)) return initDate;
+    if (isMultiDateMode(jdp)) return jdp.selectedDates[0] || jdp.today;
     var value = jdp.inputValue;
     return isDateValue(value) ? value : jdp.today;
   }
   function getInitialTime(jdp) {
-    var _jdp$input10;
+    var _jdp$input0;
     var defaultInit = getCurrentTime();
-    var initTime = ((_jdp$input10 = jdp.input) == null ? void 0 : _jdp$input10.value) || jdp.options.initTime || defaultInit;
+    var initTime = ((_jdp$input0 = jdp.input) == null ? void 0 : _jdp$input0.value) || jdp.options.initTime || defaultInit;
     if (!isString(initTime)) {
       return initTime;
     }
@@ -1430,9 +1365,9 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     return typeof value.year === "number" && typeof value.month === "number" && typeof value.day === "number";
   }
   function setSelectedDatesFromInput(jdp) {
-    var _jdp$input11;
+    var _jdp$input1;
     if (!isMultiDateMode(jdp)) return;
-    jdp.selectedDates = getSelectedDatesFromString(jdp, ((_jdp$input11 = jdp.input) == null ? void 0 : _jdp$input11.value) || "");
+    jdp.selectedDates = getSelectedDatesFromString(jdp, ((_jdp$input1 = jdp.input) == null ? void 0 : _jdp$input1.value) || "");
   }
   function setDateSelectionValue(jdp, date) {
     if ((jdp.options.mode || "single") === "range") {

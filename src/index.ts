@@ -15,7 +15,7 @@ import {
 	sortDates,
 	areSameDates
 } from "./utils";
-import { isString, isNotObjectOrIsEmptyObject } from "./utils/object";
+import { isString } from "./utils/object";
 import { getScrollParent, getEventTarget, containsDom, triggerEvent, createElement } from "./utils/dom";
 import { jalaliToday } from "./utils/jalali";
 import {
@@ -42,7 +42,7 @@ const jalaliDatepicker: JalaliDatePicker = {
 		addEventListenerOnInputs(this.options.selector);
 	},
 	updateOptions(options: Partial<JalaliDatePickerOptions>) {
-		if (isNotObjectOrIsEmptyObject(this.options)) {
+		if (!(this.options instanceof JalaliDatePickerInternalOptions)) {
 			this.options = new JalaliDatePickerInternalOptions(options, this);
 		} else {
 			this.options.update(options, this);
@@ -65,8 +65,7 @@ const jalaliDatepicker: JalaliDatePicker = {
 		return this._dpContainer as HTMLElement;
 	},
 	get today() {
-		this._today = this._today || this.options.today || jalaliToday();
-		return this._today;
+		return this.options.today || jalaliToday();
 	},
 	get inputValue() {
 		const inputValue = this.input?.value || "";
@@ -237,7 +236,6 @@ const jalaliDatepicker: JalaliDatePicker = {
 	overlayElement: undefined,
 	_scrollParent: undefined,
 	_scrollHandler: undefined,
-	_today: undefined,
 	_initDate: null,
 	_initTime: null,
 	selectedDates: [],
@@ -256,6 +254,7 @@ function getCurrentTime(): TimeObject {
 function getInitialDate(jdp: JalaliDatePicker): DateObject {
 	const initDate = jdp.options.initDate;
 	if (initDate && isDateValue(initDate)) return initDate;
+	if (isMultiDateMode(jdp)) return jdp.selectedDates[0] || jdp.today;
 	const value = jdp.inputValue;
 	return isDateValue(value) ? value : jdp.today;
 }

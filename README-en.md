@@ -99,7 +99,7 @@ jalaliDatepicker.updateOptions(options);
 | `startWatch(options)` | Enables automatic datepicker behavior for inputs matching `selector` |
 | `show(input)` | Manually shows the datepicker for an `HTMLInputElement` |
 | `hide()` | Hides the current datepicker |
-| `updateOptions(options)` | Updates options after `startWatch` |
+| `updateOptions(options)` | Updates only the supplied options. Settings configured as `"attr"` continue to be read from each input unless explicitly changed. |
 
 ## Examples
 
@@ -227,6 +227,8 @@ Range and multiple modes write date-only values.
 Selected dates are sorted and written as a separated list, for example `1403/01/01, 1403/01/05`.
 Range and multiple modes write date-only values.
 
+Both modes accept Persian, Arabic-Indic and ASCII digits. When reading an existing selection, the picker ignores invalid dates and dates outside `minDate` and `maxDate`. The input text stays unchanged until the next selection.
+
 ### Per-Input Selection Mode
 
 ```html
@@ -302,7 +304,7 @@ jalaliDatepicker.startWatch({
 | `mode` | `"single"` | Date selection mode: `"single"`, `"range"`, `"multiple"`, or `"attr"`. Range and multiple date selection hide the time controls even when `time: true`. |
 | `rangeSeparator` | `" - "` | Separator used between start and end dates in range mode |
 | `multipleSeparator` | `", "` | Separator used between dates in multiple mode |
-| `persianDigits` | `false` | Displays Persian digits instead of English digits |
+| `persianDigits` | `false` | Displays Persian digits in the calendar and time dropdowns. The picker writes ASCII digits to the input. |
 | `days` | `["ش", "ی", "د", "س", "چ", "پ", "ج"]` | Weekday labels |
 | `months` | Persian month names | Month dropdown labels |
 | `separatorChars` | object | Date/time and target separators |
@@ -311,6 +313,10 @@ jalaliDatepicker.startWatch({
 | `plusHtml` | Built-in SVG | HTML used for the year/month increment button |
 | `minusHtml` | Built-in SVG | HTML used for the year/month decrement button |
 | `dayRendering` | `undefined` | Callback for changing day state or classes |
+
+### Hour And Minute Steps
+
+Steps start at the first allowed value in each dropdown. If the initial time falls between two options, the picker displays and commits the earlier option. For example, with `minuteIncrement: 15`, `09:07` becomes `09:00`. With a minimum time of `09:05`, the minute options for hour 9 start at `05`, so `09:07` becomes `09:05`.
 
 ### Date And Time Objects
 

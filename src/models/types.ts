@@ -108,7 +108,6 @@ export interface JalaliDatePicker {
 	_scrollParent: Window | HTMLElement | undefined;
 	_scrollHandler: EventListener | undefined;
 	today: DateObject;
-	_today: DateObject | undefined;
 	inputValue: ValueObject;
 	initDate: DateObject;
 	_initDate: DateObject | null;
