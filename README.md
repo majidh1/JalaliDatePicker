@@ -274,7 +274,7 @@ jalaliDatepicker.startWatch({
 | `date` | `true` | فعال بودن انتخاب تاریخ |
 | `time` | `false` | فعال بودن انتخاب زمان |
 | `hasSecond` | `true` | نمایش dropdown ثانیه در حالت زمان. با مقدار `"attr"` از `data-jdp-has-second` هر input خوانده می‌شود |
-| `initDate` | تاریخ امروز یا مقدار input | تاریخ اولیه نمایش داده‌شده |
+| `initDate` | مقدار input یا امروز | تاریخ شروع نمایش تقویم، در محدودهٔ مجاز. مقدار آن می‌تواند object، `"today"` یا `"attr"` باشد. اگر ویژگی `data-jdp-init-date` موجود نباشد، در حالت `"attr"` از مقدار input یا امروز استفاده می‌شود. |
 | `initTime` | زمان فعلی سیستم | زمان اولیه نمایش داده‌شده |
 | `minDate` | `undefined` | حداقل تاریخ مجاز. می‌تواند object، مقدار `"today"` یا `"attr"` باشد |
 | `maxDate` | `undefined` | حداکثر تاریخ مجاز. می‌تواند object، مقدار `"today"` یا `"attr"` باشد |
@@ -301,7 +301,7 @@ jalaliDatepicker.startWatch({
 | `overflowSpace` | `-10` | فاصله مجاز از لبه پنجره هنگام جلوگیری از خروج از صفحه |
 | `minuteIncrement` | `1` | گام دقیقه‌ها در dropdown زمان |
 | `hourIncrement` | `1` | گام ساعت‌ها در dropdown زمان |
-| `mode` | `"single"` | حالت انتخاب تاریخ. مقدارهای مجاز: `"single"`, `"range"`, `"multiple"`, `"attr"` |
+| `mode` | `"single"` | حالت انتخاب تاریخ. مقدارهای مجاز: `"single"`, `"range"`, `"multiple"`, `"attr"`. هنگام انتخاب بازه یا چند تاریخ، حتی با `time: true` فقط تقویم نمایش داده می‌شود. |
 | `rangeSeparator` | `" - "` | جداکننده تاریخ شروع و پایان در حالت range |
 | `multipleSeparator` | `", "` | جداکننده تاریخ‌ها در حالت multiple |
 | `persianDigits` | `false` | نمایش ارقام فارسی به جای ارقام انگلیسی |

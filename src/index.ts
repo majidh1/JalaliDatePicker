@@ -11,10 +11,11 @@ import {
 	getConvertedValue,
 	getDateSelectionValueString,
 	getSelectedDatesFromString,
+	isMultiDateMode,
 	sortDates,
 	areSameDates
 } from "./utils";
-import { extend, clone, isString, isNotObjectOrIsEmptyObject } from "./utils/object";
+import { isString, isNotObjectOrIsEmptyObject } from "./utils/object";
 import { getScrollParent, getEventTarget, containsDom, triggerEvent, createElement } from "./utils/dom";
 import { jalaliToday } from "./utils/jalali";
 import {
@@ -80,13 +81,9 @@ const jalaliDatepicker: JalaliDatePicker = {
 		return {};
 	},
 	get initDate() {
-		if (this.options.initDate) {
-			return this.options.initDate;
+		if (!this._initDate) {
+			this._initDate = normalizeMinMaxDate(this, getInitialDate(this));
 		}
-		if (this._initDate) {
-			return this._initDate;
-		}
-		this._initDate = normalizeMinMaxDate(this, getInitialDate(this));
 		return this._initDate;
 	},
 	get initTime() {
@@ -160,29 +157,17 @@ const jalaliDatepicker: JalaliDatePicker = {
 		this.dpContainer.style.left = left + "px";
 		this.dpContainer.style.top = top + "px";
 	},
-	get getValue() {
-		this._value = this._value || this.inputValue || {};
-		return this._value;
-	},
 	setValue(objValue) {
-		if (this.options.date && (this.options.mode || "single") !== "single" && isDateValue(objValue)) {
-			setDateSelectionValue(this, objValue);
+		if (isMultiDateMode(this)) {
+			if (isDateValue(objValue)) setDateSelectionValue(this, objValue);
 			return;
 		}
-		this._value = extend(
-			{
-				year: this.today.year,
-				month: this.today.month,
-				day: this.today.day,
-				hour: this.initTime.hour,
-				minute: this.initTime.minute,
-				second: this.initTime.second
-			},
-			extend(this._value || {}, objValue)
-		);
+		const selectedDate = isDateValue(objValue) ? objValue : this.inputValue;
+		const date = this.options.date ? normalizeMinMaxDate(this, this.initDate, selectedDate) : {};
+		const time = this.options.time ? normalizeMinMaxTime(this, this.initTime, objValue) : {};
 		this._initTime = null;
 		if (this.input) {
-			this.input.value = getValueStringFromValueObject(this, this._value);
+			this.input.value = getValueStringFromValueObject(this, { ...date, ...time });
 			triggerEvent(this.input, EVENT_CHANGE_INPUT_STR);
 		}
 		this.setTargetValue();
@@ -255,7 +240,6 @@ const jalaliDatepicker: JalaliDatePicker = {
 	_today: undefined,
 	_initDate: null,
 	_initTime: null,
-	_value: null,
 	selectedDates: [],
 	isShow: false
 };
@@ -270,15 +254,10 @@ function getCurrentTime(): TimeObject {
 }
 
 function getInitialDate(jdp: JalaliDatePicker): DateObject {
-	const inputValue = jdp.input?.value || "";
-
-	if (!inputValue) {
-		return jdp.options.initDate || clone(jdp.today);
-	}
-	if (isValidDateString(jdp, inputValue)) {
-		return getValueObjectFromString(jdp, inputValue) as DateObject;
-	}
-	return clone(jdp.today);
+	const initDate = jdp.options.initDate;
+	if (initDate && isDateValue(initDate)) return initDate;
+	const value = jdp.inputValue;
+	return isDateValue(value) ? value : jdp.today;
 }
 
 function getInitialTime(jdp: JalaliDatePicker): TimeObject {
@@ -297,7 +276,6 @@ function getInitialTime(jdp: JalaliDatePicker): TimeObject {
 function resetCurrentInputState(jdp: JalaliDatePicker) {
 	jdp._initDate = null;
 	jdp._initTime = null;
-	jdp._value = null;
 	jdp.selectedDates = [];
 }
 
@@ -306,7 +284,7 @@ function isDateValue(value: Partial<DateObject>): value is DateObject {
 }
 
 function setSelectedDatesFromInput(jdp: JalaliDatePicker) {
-	if ((jdp.options.mode || "single") === "single") return;
+	if (!isMultiDateMode(jdp)) return;
 	jdp.selectedDates = getSelectedDatesFromString(jdp, jdp.input?.value || "");
 }
 

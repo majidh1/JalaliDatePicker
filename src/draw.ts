@@ -1,7 +1,7 @@
 import { JalaliDatePicker } from "./models/types";
 import { EVENT_CLICK_STR, FOOTER_ELEMENT_QUERY, TODAY_BUTTON_ELEMENT_QUERY, EMPTY_BUTTON_ELEMENT_QUERY, CLOSE_BUTTON_ELEMENT_QUERY } from "./constants";
 
-import { isValidDateToday } from "./utils";
+import { isMultiDateMode, isValidDateToday } from "./utils";
 
 import { createElement, setInnerHTML } from "./utils/dom";
 
@@ -64,7 +64,7 @@ export const render = (jdp: JalaliDatePicker) => {
 	if (jdp.options.date) {
 		renderDatePicker(jdp);
 	}
-	if (jdp.options.time) {
+	if (jdp.options.time && !isMultiDateMode(jdp)) {
 		renderTimePicker(jdp);
 	}
 	renderFooter(jdp);

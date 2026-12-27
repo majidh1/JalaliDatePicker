@@ -5,6 +5,8 @@ import { DateObject, JalaliDatePicker, TimeObject, ValueObject } from "../models
 
 export const getDateNumber = (date: DateObject) => date.year * 10000 + date.month * 100 + date.day;
 
+export const isMultiDateMode = (jdp: JalaliDatePicker) => jdp.options.date && (jdp.options.mode === "range" || jdp.options.mode === "multiple");
+
 const isValidYear = (year: number) => !isNaN(year) && year >= 1000 && year <= 1999;
 const isValidMonth = (month: number) => !isNaN(month) && month >= 1 && month <= 12;
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -15,12 +17,6 @@ const hasValidPartLengths = (parts: string[], lengths: number[]) => {
 		if (parts[i].length !== lengths[i]) return false;
 	}
 	return true;
-};
-
-const getFallbackDate = (jdp: JalaliDatePicker): DateObject => {
-	if (jdp._initDate) return jdp._initDate;
-	if (jdp.options.initDate && typeof jdp.options.initDate === "object") return jdp.options.initDate;
-	return jdp.today;
 };
 
 const getFallbackTime = (jdp: JalaliDatePicker): TimeObject => {
@@ -34,8 +30,8 @@ const getFallbackTime = (jdp: JalaliDatePicker): TimeObject => {
 };
 
 export const normalizeMinMaxDate = (jdp: JalaliDatePicker, dateObj?: DateObject | null, updateObj?: Partial<DateObject> | null) => {
-	const _dateObj = extend(dateObj || {}, updateObj || {}) as DateObject;
-	const fallbackDate = getFallbackDate(jdp);
+	const fallbackDate = jdp._initDate || jdp.today;
+	const _dateObj = { ...fallbackDate, ...dateObj, ...updateObj };
 	const maxDate = jdp.options.maxDate;
 	const minDate = jdp.options.minDate;
 	const year = isValidYear(_dateObj.year) ? _dateObj.year : fallbackDate.year;
@@ -53,19 +49,17 @@ export const normalizeMinMaxDate = (jdp: JalaliDatePicker, dateObj?: DateObject 
 		day
 	};
 
-	if (minDate && getDateNumber(normalizedDate) < getDateNumber(minDate)) return minDate;
-	if (maxDate && getDateNumber(normalizedDate) > getDateNumber(maxDate)) return maxDate;
+	if (minDate && getDateNumber(normalizedDate) < getDateNumber(minDate)) return { ...minDate };
+	if (maxDate && getDateNumber(normalizedDate) > getDateNumber(maxDate)) return { ...maxDate };
 	return normalizedDate;
 };
 
 export const normalizeMinMaxTime = (jdp: JalaliDatePicker, timeObj?: TimeObject | null, updateObj?: Partial<TimeObject> | null) => {
-	const _timeObj = extend(timeObj || {}, updateObj || {});
 	const initTime = getFallbackTime(jdp);
+	const _timeObj = { ...initTime, ...timeObj, ...updateObj };
 	const maxTime = jdp.options.maxTime;
 	const minTime = jdp.options.minTime;
-	let hour = _timeObj.hour as number;
-	let minute = _timeObj.minute as number;
-	let second = _timeObj.second as number;
+	let { hour, minute, second } = _timeObj;
 
 	if (isNaN(hour) || hour < 0 || hour > 23) {
 		hour = initTime.hour;
@@ -301,7 +295,7 @@ export const getConvertedValue = (jdp: JalaliDatePicker) => {
 		return "";
 	}
 	if (jdp.options.targetValueType) {
-		if ((jdp.options.mode || "single") !== "single") {
+		if (isMultiDateMode(jdp)) {
 			const selectedDates = getSelectedDatesFromString(jdp, value);
 			if (jdp.options.targetValueType === "gregorian") {
 				const gregorianDates = selectedDates.map((date) => extend(date, toGregorian(date.year, date.month, date.day)));

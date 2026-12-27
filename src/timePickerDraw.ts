@@ -4,7 +4,6 @@ import { addLeadingZero, extend } from "./utils/object";
 
 import { createElement, toPersianDigitsIfNeeded } from "./utils/dom";
 
-import { normalizeMinMaxTime } from "./utils";
 import { JalaliDatePicker, TimeObject } from "./models/types";
 
 const getArrayNumbersStringTo = (min: number, max: number, increment?: number) => {
@@ -61,11 +60,7 @@ const timeDropdownRender = (jdp: JalaliDatePicker, timePickerContainer: HTMLElem
 	const container = createElement(TIME_DROPDOWN_PARENT_ELEMENT_QUERY, timePickerContainer);
 
 	const dropdownContainer = createElement("select", container, EVENT_CHANGE_TIME_DROPDOWN_STR, (event) => {
-		jdp.setValue(
-			normalizeMinMaxTime(jdp, jdp.initTime, {
-				[type]: getSelectedTimePart(event)
-			})
-		);
+		jdp.setValue({ [type]: getSelectedTimePart(event) });
 	});
 	dropdownContainer.tabIndex = -1;
 
@@ -76,7 +71,7 @@ const timeDropdownRender = (jdp: JalaliDatePicker, timePickerContainer: HTMLElem
 		const optionElement = createElement("option", dropdownContainer) as HTMLOptionElement;
 		optionElement.value = currentItem.toString();
 		optionElement.text = toPersianDigitsIfNeeded(currentItem, jdp.options.persianDigits).toString();
-		optionElement.selected = parseInt(currentItem) === Number(jdp.getValue[type] || jdp.initTime[type]);
+		optionElement.selected = Number(currentItem) === jdp.initTime[type];
 	}
 };
 

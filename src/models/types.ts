@@ -119,8 +119,6 @@ export interface JalaliDatePicker {
 	show(input: HTMLInputElement): void;
 	hide(): void;
 	setPosition(): void;
-	getValue: ValueObject;
-	_value: ValueObject | null;
 	setValue(objValue: ValueObject): void;
 	cleanValue(): void;
 	setTargetValue(): void;

@@ -272,7 +272,7 @@ jalaliDatepicker.startWatch({
 | `date` | `true` | Enables date selection |
 | `time` | `false` | Enables time selection |
 | `hasSecond` | `true` | Shows the seconds dropdown when time selection is enabled. Use `"attr"` to read it from each input's `data-jdp-has-second` attribute |
-| `initDate` | Today or input value | Initially displayed date |
+| `initDate` | Input value or today | Initial date shown within the allowed bounds. Accepts a date object, `"today"` or `"attr"`. If `data-jdp-init-date` is missing in `"attr"` mode, the picker uses the input value or today. |
 | `initTime` | Current system time | Initially displayed time |
 | `minDate` | `undefined` | Minimum allowed date. Can be an object, `"today"`, or `"attr"` |
 | `maxDate` | `undefined` | Maximum allowed date. Can be an object, `"today"`, or `"attr"` |
@@ -299,7 +299,7 @@ jalaliDatepicker.startWatch({
 | `overflowSpace` | `-10` | Edge spacing used when preventing viewport overflow |
 | `minuteIncrement` | `1` | Minute dropdown step |
 | `hourIncrement` | `1` | Hour dropdown step |
-| `mode` | `"single"` | Date selection mode: `"single"`, `"range"`, `"multiple"`, or `"attr"` |
+| `mode` | `"single"` | Date selection mode: `"single"`, `"range"`, `"multiple"`, or `"attr"`. Range and multiple date selection hide the time controls even when `time: true`. |
 | `rangeSeparator` | `" - "` | Separator used between start and end dates in range mode |
 | `multipleSeparator` | `", "` | Separator used between dates in multiple mode |
 | `persianDigits` | `false` | Displays Persian digits instead of English digits |

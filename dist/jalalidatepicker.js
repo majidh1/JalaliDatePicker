@@ -1,3 +1,4 @@
+function _extends() { return _extends = Object.assign ? Object.assign.bind() : function (n) { for (var e = 1; e < arguments.length; e++) { var t = arguments[e]; for (var r in t) ({}).hasOwnProperty.call(t, r) && (n[r] = t[r]); } return n; }, _extends.apply(null, arguments); }
 (function (_window$navigator) {
   "use strict";
 
@@ -172,6 +173,9 @@
   var getDateNumber = function getDateNumber(date) {
     return date.year * 1e4 + date.month * 100 + date.day;
   };
+  var isMultiDateMode = function isMultiDateMode(jdp) {
+    return jdp.options.date && (jdp.options.mode === "range" || jdp.options.mode === "multiple");
+  };
   var isValidYear = function isValidYear(year) {
     return !isNaN(year) && year >= 1e3 && year <= 1999;
   };
@@ -191,11 +195,6 @@
     }
     return true;
   };
-  var getFallbackDate = function getFallbackDate(jdp) {
-    if (jdp._initDate) return jdp._initDate;
-    if (jdp.options.initDate && typeof jdp.options.initDate === "object") return jdp.options.initDate;
-    return jdp.today;
-  };
   var getFallbackTime = function getFallbackTime(jdp) {
     if (jdp._initTime) return jdp._initTime;
     if (jdp.options.initTime && typeof jdp.options.initTime === "object") return jdp.options.initTime;
@@ -206,8 +205,8 @@
     };
   };
   var normalizeMinMaxDate = function normalizeMinMaxDate(jdp, dateObj, updateObj) {
-    var _dateObj = _extend(dateObj || {}, updateObj || {});
-    var fallbackDate = getFallbackDate(jdp);
+    var fallbackDate = jdp._initDate || jdp.today;
+    var _dateObj = _extends({}, fallbackDate, dateObj, updateObj);
     var maxDate = jdp.options.maxDate;
     var minDate = jdp.options.minDate;
     var year = isValidYear(_dateObj.year) ? _dateObj.year : fallbackDate.year;
@@ -222,18 +221,18 @@
       month: month,
       day: day
     };
-    if (minDate && getDateNumber(normalizedDate) < getDateNumber(minDate)) return minDate;
-    if (maxDate && getDateNumber(normalizedDate) > getDateNumber(maxDate)) return maxDate;
+    if (minDate && getDateNumber(normalizedDate) < getDateNumber(minDate)) return _extends({}, minDate);
+    if (maxDate && getDateNumber(normalizedDate) > getDateNumber(maxDate)) return _extends({}, maxDate);
     return normalizedDate;
   };
   var normalizeMinMaxTime = function normalizeMinMaxTime(jdp, timeObj, updateObj) {
-    var _timeObj = _extend(timeObj || {}, updateObj || {});
     var initTime = getFallbackTime(jdp);
+    var _timeObj = _extends({}, initTime, timeObj, updateObj);
     var maxTime = jdp.options.maxTime;
     var minTime = jdp.options.minTime;
-    var hour = _timeObj.hour;
-    var minute = _timeObj.minute;
-    var second = _timeObj.second;
+    var hour = _timeObj.hour,
+      minute = _timeObj.minute,
+      second = _timeObj.second;
     if (isNaN(hour) || hour < 0 || hour > 23) {
       hour = initTime.hour;
     } else {
@@ -444,7 +443,7 @@
       return "";
     }
     if (jdp.options.targetValueType) {
-      if ((jdp.options.mode || "single") !== "single") {
+      if (isMultiDateMode(jdp)) {
         var selectedDates = getSelectedDatesFromString(jdp, value);
         if (jdp.options.targetValueType === "gregorian") {
           var gregorianDates = selectedDates.map(function (date) {
@@ -702,8 +701,8 @@
     };
     var container = createElement(TIME_DROPDOWN_PARENT_ELEMENT_QUERY, timePickerContainer);
     var dropdownContainer = createElement("select", container, EVENT_CHANGE_TIME_DROPDOWN_STR, function (event) {
-      var _normalizeMinMaxTime;
-      jdp.setValue(normalizeMinMaxTime(jdp, jdp.initTime, (_normalizeMinMaxTime = {}, _normalizeMinMaxTime[type] = getSelectedTimePart(event), _normalizeMinMaxTime)));
+      var _jdp$setValue;
+      jdp.setValue((_jdp$setValue = {}, _jdp$setValue[type] = getSelectedTimePart(event), _jdp$setValue));
     });
     dropdownContainer.tabIndex = -1;
     var items = getItemForType();
@@ -712,7 +711,7 @@
       var optionElement = createElement("option", dropdownContainer);
       optionElement.value = currentItem.toString();
       optionElement.text = toPersianDigitsIfNeeded(currentItem, jdp.options.persianDigits).toString();
-      optionElement.selected = parseInt(currentItem) === Number(jdp.getValue[type] || jdp.initTime[type]);
+      optionElement.selected = Number(currentItem) === jdp.initTime[type];
     }
   };
   var renderTimePicker = function renderTimePicker(jdp) {
@@ -961,7 +960,7 @@
     if (jdp.options.date) {
       renderDatePicker(jdp);
     }
-    if (jdp.options.time) {
+    if (jdp.options.time && !isMultiDateMode(jdp)) {
       renderTimePicker(jdp);
     }
     renderFooter(jdp);
@@ -1237,13 +1236,9 @@
       return {};
     },
     get initDate() {
-      if (this.options.initDate) {
-        return this.options.initDate;
+      if (!this._initDate) {
+        this._initDate = normalizeMinMaxDate(this, getInitialDate(this));
       }
-      if (this._initDate) {
-        return this._initDate;
-      }
-      this._initDate = normalizeMinMaxDate(this, getInitialDate(this));
       return this._initDate;
     },
     get initTime() {
@@ -1315,26 +1310,17 @@
       this.dpContainer.style.left = left + "px";
       this.dpContainer.style.top = top + "px";
     },
-    get getValue() {
-      this._value = this._value || this.inputValue || {};
-      return this._value;
-    },
     setValue: function setValue(objValue) {
-      if (this.options.date && (this.options.mode || "single") !== "single" && isDateValue(objValue)) {
-        setDateSelectionValue(this, objValue);
+      if (isMultiDateMode(this)) {
+        if (isDateValue(objValue)) setDateSelectionValue(this, objValue);
         return;
       }
-      this._value = _extend({
-        year: this.today.year,
-        month: this.today.month,
-        day: this.today.day,
-        hour: this.initTime.hour,
-        minute: this.initTime.minute,
-        second: this.initTime.second
-      }, _extend(this._value || {}, objValue));
+      var selectedDate = isDateValue(objValue) ? objValue : this.inputValue;
+      var date = this.options.date ? normalizeMinMaxDate(this, this.initDate, selectedDate) : {};
+      var time = this.options.time ? normalizeMinMaxTime(this, this.initTime, objValue) : {};
       this._initTime = null;
       if (this.input) {
-        this.input.value = getValueStringFromValueObject(this, this._value);
+        this.input.value = getValueStringFromValueObject(this, _extends({}, date, time));
         triggerEvent(this.input, EVENT_CHANGE_INPUT_STR);
       }
       this.setTargetValue();
@@ -1406,7 +1392,6 @@
     _today: void 0,
     _initDate: null,
     _initTime: null,
-    _value: null,
     selectedDates: [],
     isShow: false
   };
@@ -1419,20 +1404,15 @@
     };
   }
   function getInitialDate(jdp) {
-    var _jdp$input10;
-    var inputValue = ((_jdp$input10 = jdp.input) == null ? void 0 : _jdp$input10.value) || "";
-    if (!inputValue) {
-      return jdp.options.initDate || clone(jdp.today);
-    }
-    if (isValidDateString(jdp, inputValue)) {
-      return getValueObjectFromString(jdp, inputValue);
-    }
-    return clone(jdp.today);
+    var initDate = jdp.options.initDate;
+    if (initDate && isDateValue(initDate)) return initDate;
+    var value = jdp.inputValue;
+    return isDateValue(value) ? value : jdp.today;
   }
   function getInitialTime(jdp) {
-    var _jdp$input11;
+    var _jdp$input10;
     var defaultInit = getCurrentTime();
-    var initTime = ((_jdp$input11 = jdp.input) == null ? void 0 : _jdp$input11.value) || jdp.options.initTime || defaultInit;
+    var initTime = ((_jdp$input10 = jdp.input) == null ? void 0 : _jdp$input10.value) || jdp.options.initTime || defaultInit;
     if (!isString(initTime)) {
       return initTime;
     }
@@ -1444,16 +1424,15 @@
   function resetCurrentInputState(jdp) {
     jdp._initDate = null;
     jdp._initTime = null;
-    jdp._value = null;
     jdp.selectedDates = [];
   }
   function isDateValue(value) {
     return typeof value.year === "number" && typeof value.month === "number" && typeof value.day === "number";
   }
   function setSelectedDatesFromInput(jdp) {
-    var _jdp$input12;
-    if ((jdp.options.mode || "single") === "single") return;
-    jdp.selectedDates = getSelectedDatesFromString(jdp, ((_jdp$input12 = jdp.input) == null ? void 0 : _jdp$input12.value) || "");
+    var _jdp$input11;
+    if (!isMultiDateMode(jdp)) return;
+    jdp.selectedDates = getSelectedDatesFromString(jdp, ((_jdp$input11 = jdp.input) == null ? void 0 : _jdp$input11.value) || "");
   }
   function setDateSelectionValue(jdp, date) {
     if ((jdp.options.mode || "single") === "range") {
