@@ -228,6 +228,25 @@ describe("date navigation and selection limits", () => {
 		findDay(11, 1, 1403)?.click();
 		expect(input.value).toBe("1403/01/11 17:30");
 	});
+
+	it.each(["single", "range", "multiple"] as const)("updates the Gregorian target before all %s selection and clear events", async (mode) => {
+		const target = document.createElement("input");
+		target.value = "2024-03-20";
+		const input = await openPicker({ mode, hideAfterChange: false, targetValueInput: target, targetValueType: "gregorian" }, "1403/01/01");
+		const events = ["jdp:change", "change", "input"];
+		const observed: string[][] = [];
+		for (const name of events) {
+			input.addEventListener(name, () => observed.push([name, input.value, target.value]));
+		}
+
+		findDay(2, 1, 1403)?.click();
+		document.querySelector<HTMLElement>(".jdp-btn-empty")?.click();
+
+		const separator = mode === "range" ? " - " : ", ";
+		const sourceValue = mode === "single" ? "1403/01/02" : "1403/01/01" + separator + "1403/01/02";
+		const targetValue = mode === "single" ? "2024-03-21" : "2024-03-20" + separator + "2024-03-21";
+		expect(observed).toEqual([...events.map((name) => [name, sourceValue, targetValue]), ...events.map((name) => [name, "", ""])]);
+	});
 });
 
 describe("jalaliDatepicker public API", () => {

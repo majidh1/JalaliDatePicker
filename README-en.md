@@ -392,7 +392,7 @@ Example with per-input attributes:
 
 ## Events
 
-After the input value changes, the following events are dispatched on the input:
+When a value is selected or cleared, the picker updates the source input and all `targetValueInput` fields before dispatching these events on the source input in order. A `change` handler can read the updated Gregorian value directly from the target.
 
 - `jdp:change`
 - `change`

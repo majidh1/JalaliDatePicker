@@ -1254,11 +1254,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       var date = this.options.date ? normalizeMinMaxDate(this, this.initDate, selectedDate) : {};
       var time = this.options.time ? normalizeMinMaxTime(this, this.initTime, objValue) : {};
       this._initTime = null;
-      if (this.input) {
-        this.input.value = getValueStringFromValueObject(this, _extends({}, date, time));
-        triggerEvent(this.input, EVENT_CHANGE_INPUT_STR);
-      }
-      this.setTargetValue();
+      writeInputValue(this, getValueStringFromValueObject(this, _extends({}, date, time)));
       if (this.options.hideAfterChange && (!this.options.time || this.options.hideAfterChangeWithTime)) {
         this.hide();
       } else {
@@ -1267,19 +1263,16 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     },
     cleanValue: function cleanValue() {
       this.selectedDates = [];
-      if (this.input) {
-        this.input.value = "";
-        triggerEvent(this.input, EVENT_CHANGE_INPUT_STR);
-      }
-      this.setTargetValue();
+      writeInputValue(this, "");
     },
     setTargetValue: function setTargetValue() {
       if (!this.options.targetValueInput) return;
       var targetInputList = this.options.targetValueInput instanceof HTMLElement ? [this.options.targetValueInput] : document.querySelectorAll(this.options.targetValueInput);
       if (!targetInputList || !targetInputList.length) return;
+      var value = getConvertedValue(this);
       for (var i = 0; i < targetInputList.length; i++) {
         var targetInput = targetInputList[i];
-        targetInput.value = getConvertedValue(this);
+        targetInput.value = value;
       }
     },
     increaseMonth: function increaseMonth() {
@@ -1399,12 +1392,14 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     }
     jdp.selectedDates = sortDates(selectedDates);
   }
-  function writeDateSelectionValue(jdp) {
-    if (jdp.input) {
-      jdp.input.value = getDateSelectionValueString(jdp, jdp.selectedDates);
-      triggerEvent(jdp.input, EVENT_CHANGE_INPUT_STR);
-    }
+  function writeInputValue(jdp, value) {
+    if (!jdp.input) return;
+    jdp.input.value = value;
     jdp.setTargetValue();
+    triggerEvent(jdp.input, EVENT_CHANGE_INPUT_STR);
+  }
+  function writeDateSelectionValue(jdp) {
+    writeInputValue(jdp, getDateSelectionValueString(jdp, jdp.selectedDates));
     if ((jdp.options.mode || "single") === "range" && jdp.selectedDates.length === 2 && jdp.options.hideAfterChange) {
       jdp.hide();
     } else {

@@ -165,11 +165,7 @@ const jalaliDatepicker: JalaliDatePicker = {
 		const date = this.options.date ? normalizeMinMaxDate(this, this.initDate, selectedDate) : {};
 		const time = this.options.time ? normalizeMinMaxTime(this, this.initTime, objValue) : {};
 		this._initTime = null;
-		if (this.input) {
-			this.input.value = getValueStringFromValueObject(this, { ...date, ...time });
-			triggerEvent(this.input, EVENT_CHANGE_INPUT_STR);
-		}
-		this.setTargetValue();
+		writeInputValue(this, getValueStringFromValueObject(this, { ...date, ...time }));
 		if (this.options.hideAfterChange && (!this.options.time || this.options.hideAfterChangeWithTime)) {
 			this.hide();
 		} else {
@@ -178,20 +174,17 @@ const jalaliDatepicker: JalaliDatePicker = {
 	},
 	cleanValue() {
 		this.selectedDates = [];
-		if (this.input) {
-			this.input.value = "";
-			triggerEvent(this.input, EVENT_CHANGE_INPUT_STR);
-		}
-		this.setTargetValue();
+		writeInputValue(this, "");
 	},
 	setTargetValue() {
 		if (!this.options.targetValueInput) return;
 		const targetInputList =
 			this.options.targetValueInput instanceof HTMLElement ? [this.options.targetValueInput] : document.querySelectorAll(this.options.targetValueInput as string);
 		if (!targetInputList || !targetInputList.length) return;
+		const value = getConvertedValue(this);
 		for (let i = 0; i < targetInputList.length; i++) {
 			const targetInput = targetInputList[i];
-			(targetInput as HTMLInputElement).value = getConvertedValue(this);
+			(targetInput as HTMLInputElement).value = value;
 		}
 	},
 	increaseMonth() {
@@ -322,12 +315,15 @@ function setMultipleDateSelection(jdp: JalaliDatePicker, date: DateObject) {
 	jdp.selectedDates = sortDates(selectedDates);
 }
 
-function writeDateSelectionValue(jdp: JalaliDatePicker) {
-	if (jdp.input) {
-		jdp.input.value = getDateSelectionValueString(jdp, jdp.selectedDates);
-		triggerEvent(jdp.input, EVENT_CHANGE_INPUT_STR);
-	}
+function writeInputValue(jdp: JalaliDatePicker, value: string) {
+	if (!jdp.input) return;
+	jdp.input.value = value;
 	jdp.setTargetValue();
+	triggerEvent(jdp.input, EVENT_CHANGE_INPUT_STR);
+}
+
+function writeDateSelectionValue(jdp: JalaliDatePicker) {
+	writeInputValue(jdp, getDateSelectionValueString(jdp, jdp.selectedDates));
 	if ((jdp.options.mode || "single") === "range" && jdp.selectedDates.length === 2 && jdp.options.hideAfterChange) {
 		jdp.hide();
 	} else {
