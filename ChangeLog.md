@@ -1,5 +1,6 @@
 ## تغییرات منتشرنشده
 
+- در مرورگرهای فاقد `Node.isConnected` از ساخت چندبارهٔ تقویم جلوگیری شد و تشخیص پنجرهٔ محاوره‌ای بدون `Element.closest` هم کار می‌کند.
 - فراخوانی `startWatch` پیش از ایجاد `body` پشتیبانی می‌شود. [#173](https://github.com/majidh1/JalaliDatePicker/pull/173)
 - برای تاریخ معتبر بدون ساعت، `initTime` اعمال می‌شود. ساعت صریح `00:00:00` حفظ می‌شود. [#175](https://github.com/majidh1/JalaliDatePicker/pull/175)
 - تقویم و لایهٔ پس‌زمینه داخل پنجرهٔ محاوره‌ای فعال قرار می‌گیرند. فوکوس منوها و موقعیت تقویم در پنجره‌های جابه‌جاشده با `translate` اصلاح شد. [#176](https://github.com/majidh1/JalaliDatePicker/pull/176)

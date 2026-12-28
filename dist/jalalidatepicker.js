@@ -576,6 +576,18 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
   var STYLE_DISPLAY_BLOCK = "block";
   var STYLE_DISPLAY_HIDDEN = "none";
   var STYLE_POSITION_FIXED = "fixed";
+  var isConnected = function isConnected(element) {
+    var _element$isConnected;
+    return !!element && ((_element$isConnected = element.isConnected) != null ? _element$isConnected : document.documentElement.contains(element));
+  };
+  var getModalOrBody = function getModalOrBody(input) {
+    var selector = 'dialog[open], [aria-modal="true"]';
+    if (input.closest) return input.closest(selector) || document.body;
+    for (var parent = input.parentElement; parent; parent = parent.parentElement) {
+      if (parent.matches(selector)) return parent;
+    }
+    return document.body;
+  };
   var _getScrollParent = function getScrollParent(node) {
     if (["html", "body", "#document"].indexOf((node.nodeName || "").toLowerCase()) >= 0) {
       return window;
@@ -1124,11 +1136,11 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     input: null,
     isTransitioning: false,
     get dpContainer() {
-      if (!this._dpContainer || !this._dpContainer.isConnected) {
+      if (!isConnected(this._dpContainer)) {
         this._dpContainer = createElement(CONTAINER_ELEMENT_QUERY, this.options.container || document.body);
         this._dpContainer.setAttribute("tabindex", "-1");
       }
-      if (!this.overlayElement || !this.overlayElement.isConnected) {
+      if (!isConnected(this.overlayElement)) {
         this.overlayElement = createElement(OVERLAY_ELEMENT_QUERY, this.options.container || document.body);
       }
       applyZIndex();
@@ -1169,7 +1181,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     },
     show: function show(input) {
       var _this = this;
-      var host = this.options.container ? resolveParent(this.options.container) : (input.closest == null ? void 0 : input.closest('dialog[open], [aria-modal="true"]')) || document.body;
+      var host = this.options.container ? resolveParent(this.options.container) : getModalOrBody(input);
       clearTimeout(openingTimer);
       resetCurrentInputState(this);
       this.input = input;
@@ -1202,7 +1214,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     },
     setPosition: function setPosition() {
       var panel = this._dpContainer;
-      if (!this.input || (panel == null ? void 0 : panel.style.visibility) !== STYLE_VISIBILITY_VISIBLE || panel.isConnected === false) {
+      if (!this.input || !isConnected(panel) || panel.style.visibility !== STYLE_VISIBILITY_VISIBLE) {
         return;
       }
       var inputBounds = this.input.getBoundingClientRect();
@@ -1412,13 +1424,12 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     }
   }
   function applyZIndex() {
-    var _jalaliDatepicker$_dp, _jalaliDatepicker$ove;
     var zIndex = jalaliDatepicker.options.zIndex;
     if (typeof zIndex !== "number") return;
-    if ((_jalaliDatepicker$_dp = jalaliDatepicker._dpContainer) != null && _jalaliDatepicker$_dp.isConnected) {
+    if (isConnected(jalaliDatepicker._dpContainer)) {
       jalaliDatepicker._dpContainer.style.zIndex = String(zIndex);
     }
-    if ((_jalaliDatepicker$ove = jalaliDatepicker.overlayElement) != null && _jalaliDatepicker$ove.isConnected) {
+    if (isConnected(jalaliDatepicker.overlayElement)) {
       jalaliDatepicker.overlayElement.style.zIndex = String(zIndex - 1);
     }
   }

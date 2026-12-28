@@ -113,6 +113,34 @@ for (const suffix of [".min", ""]) {
 	});
 }
 
+test("supports legacy option names and change events after a partial options update", async ({ page }) => {
+	await setup(page, { useDropDownYears: false, targetValueInput: "#target", targetValueType: "gregorian" });
+	await page.evaluate(() => {
+		const field = document.getElementById("field") as HTMLInputElement;
+		field.value = "1403/01/01";
+		const events: string[] = [];
+		for (const type of ["jdp:change", "change", "input"]) {
+			field.addEventListener(type, () => {
+				events.push(type);
+				field.dataset.events = events.join(",");
+			});
+		}
+		jalaliDatepicker.updateOptions({
+			dayRendering(cell) {
+				cell.isHollyDay = cell.day === 4;
+				return cell;
+			}
+		});
+	});
+	await open(page);
+	await expect(page.locator(".jdp-year input")).toHaveValue("1403");
+	await expect(day(page, 4)).toHaveClass(/\bholiday-day\b/);
+	await day(page, 4).click();
+	await expect(page.locator("#field")).toHaveValue("1403/01/04");
+	await expect(page.locator("#target")).toHaveValue("2024-03-23");
+	await expect(page.locator("#field")).toHaveAttribute("data-events", "jdp:change,change,input");
+});
+
 test("navigates through leap Esfand and closes only after the second endpoint", async ({ page }) => {
 	await setup(page, { mode: "range", changeMonthRotateYear: true, initDate: { year: 1403, month: 12, day: 1 } });
 	await open(page);

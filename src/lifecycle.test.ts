@@ -5,6 +5,48 @@ const picker = () => element("jdp-container");
 const finishOpening = () => vi.advanceTimersByTime(300);
 
 describe("public API lifecycle", () => {
+	it("keeps a single usable panel and overlay when Node.isConnected is unavailable", async () => {
+		const descriptor = Object.getOwnPropertyDescriptor(Node.prototype, "isConnected");
+		Reflect.deleteProperty(Node.prototype, "isConnected");
+		try {
+			const input = await openPicker({ useDropDownYears: false });
+			const panel = picker();
+			expect(document.querySelectorAll("jdp-container")).toHaveLength(1);
+			expect(document.querySelectorAll("jdp-overlay")).toHaveLength(1);
+			expect(panel.querySelectorAll(".jdp-day")).toHaveLength(35);
+			window.jalaliDatepicker.updateOptions({ zIndex: 1800 });
+			expect(panel.style.zIndex).toBe("1800");
+			expect(element("jdp-overlay").style.zIndex).toBe("1799");
+			findDay(4, 1, 1403)?.click();
+			expect(input.value).toBe("1403/01/04");
+			window.jalaliDatepicker.show(input);
+			expect(picker()).toBe(panel);
+			panel.remove();
+			window.jalaliDatepicker.show(input);
+			expect(picker()).not.toBe(panel);
+			expect(document.querySelectorAll("jdp-overlay")).toHaveLength(1);
+		} finally {
+			if (descriptor) Object.defineProperty(Node.prototype, "isConnected", descriptor);
+		}
+	});
+
+	it("finds the nearest modal without closest and respects explicit containers", async () => {
+		document.body.innerHTML = "<div aria-modal='true'><dialog open><label><input></label></dialog></div>";
+		const input = element<HTMLInputElement>("input");
+		Object.defineProperty(input, "closest", { value: undefined });
+		const api = await loadDatepicker();
+		api.startWatch();
+		api.show(input);
+		expect(picker().parentElement).toBe(element("dialog"));
+		const outside = document.body.appendChild(document.createElement("input"));
+		Object.defineProperty(outside, "closest", { value: undefined });
+		api.show(outside);
+		expect(picker().parentElement).toBe(document.body);
+		api.updateOptions({ container: "body" });
+		api.show(input);
+		expect(picker().parentElement).toBe(document.body);
+	});
+
 	it("starts before body exists and keeps subsequent options when the body becomes ready", async () => {
 		const api = await loadDatepicker();
 		const body = document.body;

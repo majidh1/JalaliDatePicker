@@ -19,7 +19,7 @@ import {
 	areSameDates
 } from "./utils";
 import { isString } from "./utils/object";
-import { getScrollParent, getEventTarget, containsDom, triggerEvent, createElement, resolveParent } from "./utils/dom";
+import { getScrollParent, getEventTarget, containsDom, triggerEvent, createElement, resolveParent, getModalOrBody, isConnected } from "./utils/dom";
 import { jalaliToday } from "./utils/jalali";
 import {
 	CONTAINER_ELEMENT_QUERY,
@@ -57,16 +57,16 @@ const jalaliDatepicker: JalaliDatePicker = {
 	input: null,
 	isTransitioning: false,
 	get dpContainer() {
-		if (!this._dpContainer || !this._dpContainer.isConnected) {
+		if (!isConnected(this._dpContainer)) {
 			this._dpContainer = createElement(CONTAINER_ELEMENT_QUERY, this.options.container || document.body);
 			this._dpContainer.setAttribute("tabindex", "-1");
 		}
-		if (!this.overlayElement || !this.overlayElement.isConnected) {
+		if (!isConnected(this.overlayElement)) {
 			this.overlayElement = createElement(OVERLAY_ELEMENT_QUERY, this.options.container || document.body);
 		}
 		applyZIndex();
 
-		return this._dpContainer as HTMLElement;
+		return this._dpContainer;
 	},
 	get today() {
 		return this.options.today || jalaliToday();
@@ -100,9 +100,7 @@ const jalaliDatepicker: JalaliDatePicker = {
 		render(this, bounds);
 	},
 	show(input: HTMLInputElement) {
-		const host = this.options.container
-			? resolveParent(this.options.container)
-			: input.closest?.("dialog[open], [aria-modal=\"true\"]") || document.body;
+		const host = this.options.container ? resolveParent(this.options.container) : getModalOrBody(input);
 		clearTimeout(openingTimer);
 		resetCurrentInputState(this);
 		this.input = input;
@@ -135,7 +133,7 @@ const jalaliDatepicker: JalaliDatePicker = {
 	},
 	setPosition() {
 		const panel = this._dpContainer;
-		if (!this.input || panel?.style.visibility !== STYLE_VISIBILITY_VISIBLE || panel.isConnected === false) {
+		if (!this.input || !isConnected(panel) || panel.style.visibility !== STYLE_VISIBILITY_VISIBLE) {
 			return;
 		}
 		const inputBounds = this.input.getBoundingClientRect();
@@ -361,10 +359,10 @@ function setPickerVisibility(jdp: JalaliDatePicker, isVisible: boolean) {
 function applyZIndex() {
 	const zIndex = jalaliDatepicker.options.zIndex;
 	if (typeof zIndex !== "number") return;
-	if (jalaliDatepicker._dpContainer?.isConnected) {
+	if (isConnected(jalaliDatepicker._dpContainer)) {
 		jalaliDatepicker._dpContainer.style.zIndex = String(zIndex);
 	}
-	if (jalaliDatepicker.overlayElement?.isConnected) {
+	if (isConnected(jalaliDatepicker.overlayElement)) {
 		jalaliDatepicker.overlayElement.style.zIndex = String(zIndex - 1);
 	}
 }

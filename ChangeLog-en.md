@@ -1,5 +1,6 @@
 ## Unreleased
 
+- Reuse the picker on browsers without `Node.isConnected` and detect modal ancestors when `Element.closest` is unavailable.
 - Support calling `startWatch` before `body` exists. [#173](https://github.com/majidh1/JalaliDatePicker/pull/173)
 - Use `initTime` for a valid date without a time and preserve explicit midnight. [#175](https://github.com/majidh1/JalaliDatePicker/pull/175)
 - Keep the picker and overlay inside the active modal, preserve dropdown focus and account for CSS translations when positioning the picker. [#176](https://github.com/majidh1/JalaliDatePicker/pull/176)

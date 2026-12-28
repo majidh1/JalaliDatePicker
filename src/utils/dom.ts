@@ -1,6 +1,19 @@
 import { EVENT_CHANGE_INPUT_STR } from "../constants";
 import { isUndefined, isFunction, isString } from "./object";
 
+export const isConnected = (element?: HTMLElement): element is HTMLElement =>
+	!!element && (element.isConnected ?? document.documentElement.contains(element));
+
+export const getModalOrBody = (input: HTMLInputElement): Element => {
+	const selector = "dialog[open], [aria-modal=\"true\"]";
+	if (input.closest) return input.closest(selector) || document.body;
+	// startWatch installs matches on browsers that only expose a prefixed version.
+	for (let parent = input.parentElement; parent; parent = parent.parentElement) {
+		if (parent.matches(selector)) return parent;
+	}
+	return document.body;
+};
+
 export const getScrollParent = (node: Node): Window | HTMLElement => {
 	if (["html", "body", "#document"].indexOf((node.nodeName || "").toLowerCase()) >= 0) {
 		return window;
