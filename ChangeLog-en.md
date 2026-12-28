@@ -1,5 +1,8 @@
 ## Unreleased
 
+- Support calling `startWatch` before `body` exists. [#173](https://github.com/majidh1/JalaliDatePicker/pull/173)
+- Use `initTime` for a valid date without a time and preserve explicit midnight. [#175](https://github.com/majidh1/JalaliDatePicker/pull/175)
+- Keep the picker and overlay inside the active modal, preserve dropdown focus and account for CSS translations when positioning the picker. [#176](https://github.com/majidh1/JalaliDatePicker/pull/176)
 - Fixed the picker reopening when closed within 300 ms of `show()`.
 - Passed an independent object to `dayRendering` for each cell.
 - Read `minDate` and `maxDate` once per calendar render using the active input's settings.

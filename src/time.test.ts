@@ -7,6 +7,45 @@ const hours = ".jdp-time:last-child select";
 const displayed = () => Array.from(document.querySelectorAll<HTMLSelectElement>(".jdp-time select"), (select) => select.value).reverse().join(":");
 
 describe("time controls and synchronized outputs", () => {
+	it("uses initTime for a date without a time and preserves an explicit midnight", async () => {
+		const initTime = { hour: 9, minute: 15, second: 30 };
+		const input = await openPicker({ time: true, initTime }, "1403/01/01");
+		expect(displayed()).toBe("09:15:30");
+		expect(input.value).toBe("1403/01/01");
+		findDay(2, 1, 1403)?.click();
+		expect(input.value).toBe("1403/01/02 09:15:30");
+
+		input.value = "1403/01/01 00:00:00";
+		window.jalaliDatepicker.show(input);
+		expect(displayed()).toBe("00:00:00");
+		findDay(2, 1, 1403)?.click();
+		expect(input.value).toBe("1403/01/02 00:00:00");
+		expect(initTime).toEqual({ hour: 9, minute: 15, second: 30 });
+	});
+
+	it("applies time limits and steps to a formatted initTime with localized date-only input", async () => {
+		const input = await openPicker({
+			time: true, initTime: "۱۰.۲۳", hasSecond: "attr", minTime: "attr", minuteIncrement: 15,
+			separatorChars: { date: "--", time: ".", between: " T ", targetDate: "-", targetTime: ":", targetBetween: "T" }
+		}, "۱۴۰۳--۰۱--۰۱", { jdpHasSecond: "false", jdpMinTime: "10.05" });
+		expect(displayed()).toBe("10:20");
+		findDay(2, 1, 1403)?.click();
+		expect(input.value).toBe("1403--01--02 T 10.20");
+	});
+
+	it.each(["1403/01/01 99:99:99", "1403/01/01 12:3", "1403/13/33"])("keeps the local clock fallback for invalid input %s", async (value) => {
+		const input = await openPicker({ time: true, initTime: { hour: 12, minute: 30, second: 15 } }, value);
+		expect(displayed()).toBe("09:07:00");
+		expect(input.value).toBe(value);
+	});
+
+	it("ignores an impossible formatted initTime for an otherwise valid date", async () => {
+		const input = await openPicker({ time: true, initTime: "99:99:99" }, "1403/01/01");
+		expect(displayed()).toBe("09:07:00");
+		findDay(2, 1, 1403)?.click();
+		expect(input.value).toBe("1403/01/02 09:07:00");
+	});
+
 	it("ignores an impossible time as a whole, keeping the date and the user's text until selection", async () => {
 		const input = await openPicker({ time: true }, "1403/02/03 18:60:30");
 		expect(displayed()).toBe("09:07:00");

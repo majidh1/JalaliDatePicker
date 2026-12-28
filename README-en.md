@@ -76,7 +76,7 @@ Add the `data-jdp` attribute to an input:
 <input data-jdp>
 ```
 
-Start the watcher after the script loads and `document.body` exists, for example just before `</body>`:
+Call `startWatch` after the script loads. If you call it in `<head>` before `document.body` exists, the picker attaches its event listeners on `DOMContentLoaded`:
 
 ```html
 <script>
@@ -107,6 +107,10 @@ jalaliDatepicker.updateOptions(options);
 All inputs share one picker. Call `startWatch` once. Inputs added later are detected on focus. To open it manually, call `startWatch({ autoShow: false })` first, then `show(input)`. `hide()` closes the picker even immediately after `show()`.
 
 The picker reads `minDate` and `maxDate` once at the start of each calendar render. Changes to input attributes or linked field values take effect on the next render. Call `show(input)` again to refresh immediately.
+
+### Using the picker in a modal
+
+When an input opens the picker, the nearest `dialog[open]` or `[aria-modal="true"]` hosts the picker and its overlay so the dropdowns can receive focus inside the modal. Outside a modal, the picker uses `body`. Leave `container` unset to switch between modals automatically. To use a fixed host, pass an element or a selector such as `container: "#myModal"`. An explicit `container: "body"` also disables automatic detection.
 
 ### TypeScript
 
@@ -291,14 +295,14 @@ The callback runs for each cell, including adjacent months (`inBeforeMonth` and 
 | `time` | `false` | Enables time selection |
 | `hasSecond` | `true` | Shows the seconds dropdown when time selection is enabled. Use `"attr"` to read it from each input's `data-jdp-has-second` attribute |
 | `initDate` | Input value or today | Initial date shown within the allowed bounds. Accepts a date object, `"today"` or `"attr"`. If `data-jdp-init-date` is missing in `"attr"` mode, the picker uses the input value or today. |
-| `initTime` | Local time with zero seconds | Supply an `{ hour, minute, second }` object for an empty input. A valid time in the input takes precedence. |
+| `initTime` | Local time with zero seconds | For an empty input or a valid date without a time, supply an `{ hour, minute, second }` object or a string in the configured time format, e.g. `"09:15:30"`. An explicit valid time, including midnight, takes precedence. |
 | `minDate` | `undefined` | Minimum allowed date. Can be an object, `"today"`, or `"attr"` |
 | `maxDate` | `undefined` | Maximum allowed date. Can be an object, `"today"`, or `"attr"` |
 | `minTime` | `undefined` | Minimum allowed time. Can be an object or `"attr"` |
 | `maxTime` | `undefined` | Maximum allowed time. Can be an object or `"attr"` |
 | `today` | System date | Date used for the today highlight and today button |
 | `selector` | `"input[data-jdp]"` | Selector used by automatic showing |
-| `container` | `"body"` | Parent where the datepicker and overlay are created |
+| `container` | Automatic | Nearest open dialog or modal, falling back to `body`. An explicit element or selector takes precedence. |
 | `zIndex` | `1000` | Datepicker z-index |
 | `autoShow` | `true` | Automatically shows on focus |
 | `autoHide` | `true` | Automatically hides when clicking outside the datepicker and input |

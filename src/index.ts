@@ -8,7 +8,9 @@ import {
 	normalizeMinMaxDate,
 	normalizeMinMaxTime,
 	isValidDateString,
+	parseDateOnly,
 	isValidTimeString,
+	parseTimeOption,
 	getConvertedValue,
 	getDateSelectionValueString,
 	getSelectedDatesFromString,
@@ -17,7 +19,7 @@ import {
 	areSameDates
 } from "./utils";
 import { isString } from "./utils/object";
-import { getScrollParent, getEventTarget, containsDom, triggerEvent, createElement } from "./utils/dom";
+import { getScrollParent, getEventTarget, containsDom, triggerEvent, createElement, resolveParent } from "./utils/dom";
 import { jalaliToday } from "./utils/jalali";
 import {
 	CONTAINER_ELEMENT_QUERY,
@@ -40,9 +42,8 @@ let openingTimer: ReturnType<typeof setTimeout> | undefined;
 const jalaliDatepicker: JalaliDatePicker = {
 	init(options: Partial<JalaliDatePickerOptions>) {
 		this.updateOptions(options);
-		addEventListenerOnResize();
-		addEventListenerOnBody();
-		addEventListenerOnInputs(this.options.selector);
+		if (document.body) watch();
+		else document.addEventListener("DOMContentLoaded", watch);
 	},
 	updateOptions(options: Partial<JalaliDatePickerOptions>) {
 		if (!(this.options instanceof JalaliDatePickerInternalOptions)) {
@@ -99,9 +100,15 @@ const jalaliDatepicker: JalaliDatePicker = {
 		render(this, bounds);
 	},
 	show(input: HTMLInputElement) {
+		const host = this.options.container
+			? resolveParent(this.options.container)
+			: input.closest?.("dialog[open], [aria-modal=\"true\"]") || document.body;
 		clearTimeout(openingTimer);
 		resetCurrentInputState(this);
 		this.input = input;
+		const picker = this.dpContainer;
+		if (picker.parentElement !== host) host.appendChild(picker);
+		if (this.overlayElement && this.overlayElement.parentElement !== host) host.appendChild(this.overlayElement);
 		const bounds = readDateBounds(this);
 		setSelectedDatesFromInput(this, bounds);
 		this._draw(bounds);
@@ -127,7 +134,8 @@ const jalaliDatepicker: JalaliDatePicker = {
 		document.removeEventListener(EVENT_KEYDOWN_STR, handleEscKey);
 	},
 	setPosition() {
-		if (!this.input || this.dpContainer.style.visibility !== STYLE_VISIBILITY_VISIBLE) {
+		const panel = this._dpContainer;
+		if (!this.input || panel?.style.visibility !== STYLE_VISIBILITY_VISIBLE || panel.isConnected === false) {
 			return;
 		}
 		const inputBounds = this.input.getBoundingClientRect();
@@ -136,20 +144,14 @@ const jalaliDatepicker: JalaliDatePicker = {
 		let top = inputBounds.top + inputHeight;
 		if (this.options.topSpace) top += this.options.topSpace;
 		const windowWidth = window.document.body.offsetWidth;
-		const dpContainerWidth = this.dpContainer.offsetWidth;
-		const dpContainerHeight = this.dpContainer.offsetHeight;
+		const dpContainerWidth = panel.offsetWidth;
+		const dpContainerHeight = panel.offsetHeight;
 		const position = this.options.position;
 
 		if (position === "right") {
 			left = left + inputBounds.width - dpContainerWidth;
-			if (left + dpContainerWidth >= windowWidth) {
-				left -= left + dpContainerWidth - (windowWidth + (this.options.overflowSpace || 0));
-			}
 		} else if (position === "center") {
 			left = left + inputBounds.width / 2 - dpContainerWidth / 2;
-			if (left + dpContainerWidth >= windowWidth) {
-				left -= left + dpContainerWidth - (windowWidth + (this.options.overflowSpace || 0));
-			}
 		}
 
 		if (left + dpContainerWidth >= windowWidth) {
@@ -162,9 +164,21 @@ const jalaliDatepicker: JalaliDatePicker = {
 		if (top - inputHeight >= dpContainerHeight && top + dpContainerHeight >= window.innerHeight) {
 			top -= dpContainerHeight + inputHeight + (this.options.bottomSpace || 0) + (this.options.topSpace || 0);
 		}
-		this.dpContainer.style.position = STYLE_POSITION_FIXED;
-		this.dpContainer.style.left = left + "px";
-		this.dpContainer.style.top = top + "px";
+		const overlay = this.overlayElement;
+		if (overlay) {
+			// A transformed ancestor shifts the fixed origin. Measure the unanimated overlay.
+			overlay.style.marginLeft = overlay.style.marginTop = "";
+			if (panel.parentElement !== document.body) {
+				const origin = overlay.getBoundingClientRect();
+				overlay.style.marginLeft = -origin.left + "px";
+				overlay.style.marginTop = -origin.top + "px";
+			}
+			panel.style.marginLeft = overlay.style.marginLeft;
+			panel.style.marginTop = overlay.style.marginTop;
+		}
+		panel.style.position = STYLE_POSITION_FIXED;
+		panel.style.left = left + "px";
+		panel.style.top = top + "px";
 	},
 	setValue(objValue) {
 		if (isMultiDateMode(this)) {
@@ -261,16 +275,11 @@ function getInitialDate(jdp: JalaliDatePicker): DateObject {
 }
 
 function getInitialTime(jdp: JalaliDatePicker): TimeObject {
-	const defaultInit = getCurrentTime();
-	const initTime: string | TimeObject = jdp.input?.value || jdp.options.initTime || defaultInit;
-
-	if (!isString(initTime)) {
-		return initTime;
-	}
-	if (isValidTimeString(jdp, initTime)) {
-		return getValueObjectFromString(jdp, initTime) as TimeObject;
-	}
-	return defaultInit;
+	const value = jdp.input?.value || "";
+	if (isValidTimeString(jdp, value)) return getValueObjectFromString(jdp, value);
+	const initial = jdp.options.initTime;
+	if (!initial || (value && !parseDateOnly(jdp, value))) return getCurrentTime();
+	return isString(initial) ? parseTimeOption(jdp, initial) || getCurrentTime() : initial;
 }
 
 function resetCurrentInputState(jdp: JalaliDatePicker) {
@@ -340,8 +349,10 @@ function writeDateSelectionValue(jdp: JalaliDatePicker) {
 }
 
 function setPickerVisibility(jdp: JalaliDatePicker, isVisible: boolean) {
-	jdp.dpContainer.style.visibility = isVisible ? STYLE_VISIBILITY_VISIBLE : STYLE_VISIBILITY_HIDDEN;
-	jdp.dpContainer.style.display = isVisible ? STYLE_DISPLAY_BLOCK : STYLE_DISPLAY_HIDDEN;
+	const panel = jdp._dpContainer;
+	if (!panel) return;
+	panel.style.visibility = isVisible ? STYLE_VISIBILITY_VISIBLE : STYLE_VISIBILITY_HIDDEN;
+	panel.style.display = isVisible ? STYLE_DISPLAY_BLOCK : STYLE_DISPLAY_HIDDEN;
 	if (jdp.overlayElement) {
 		jdp.overlayElement.style.display = isVisible ? STYLE_DISPLAY_BLOCK : STYLE_DISPLAY_HIDDEN;
 	}
@@ -383,6 +394,13 @@ function setReadOnly(input: HTMLInputElement, options: JalaliDatePickerInternalO
 	}
 }
 
+function watch() {
+	document.removeEventListener("DOMContentLoaded", watch);
+	addEventListenerOnResize();
+	addEventListenerOnBody();
+	addEventListenerOnInputs(jalaliDatepicker.options.selector);
+}
+
 function onResizeHandler() {
 	jalaliDatepicker.setPosition();
 }
@@ -415,12 +433,9 @@ function addEventListenerOnInputs(querySelector?: string) {
 }
 
 const onBodyClickCallback = (e: PointerEvent) => {
-	const clickInsideDatePicker = containsDom(jalaliDatepicker.dpContainer, e);
-	const clickOnInput = getEventTarget(e) === jalaliDatepicker.input;
-
-	if (!jalaliDatepicker.options.autoHide || !jalaliDatepicker.isShow || clickInsideDatePicker || clickOnInput) {
-		return;
-	}
+	const panel = jalaliDatepicker._dpContainer;
+	if (!jalaliDatepicker.options.autoHide || !jalaliDatepicker.isShow || !panel) return;
+	if (containsDom(panel, e) || getEventTarget(e) === jalaliDatepicker.input) return;
 	jalaliDatepicker.hide();
 };
 

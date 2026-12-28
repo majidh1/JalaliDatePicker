@@ -19,25 +19,11 @@ import {
 	TODAY_DATE_OPTION_NAMES
 } from "../constants";
 import { DateObject, JalaliDatePickerOptions, TimeObject, SeparatorChars, JalaliDatePicker, ValueObject } from "./types";
-import { getValueObjectFromString, isValidDateString, isValidTimeParts, isValidTimeString, normalizeDigits } from "../utils";
+import { getValueObjectFromString, isValidDateString, parseTimeOption } from "../utils";
 import { jalaliToday } from "../utils/jalali";
 import { clone, isString, isFunction } from "../utils/object";
 
 const isMobile = /iphone|ipod|android|ie|blackberry|fennec/.test(window.navigator?.userAgent?.toLowerCase());
-
-const getTimeValueObjectFromParts = (parts: string[], hasSecond: boolean): ValueObject | null => {
-	if (!isValidTimeParts(parts, hasSecond)) {
-		return null;
-	}
-	return {
-		hour: parseInt(parts[0], 10),
-		minute: parseInt(parts[1], 10),
-		second: parseInt(parts[2], 10) || 0
-	};
-};
-
-const getTimeValueObjectFromTimeOnlyString = (jdp: JalaliDatePicker, timeString: string) =>
-	getTimeValueObjectFromParts(normalizeDigits(timeString).split(jdp.options.separatorChars.time), jdp.options.hasSecond);
 
 const normalizeSelectionMode = (mode: string | null | undefined) => (mode && SELECTION_MODE_NAMES.indexOf(mode) > -1 ? mode : "single");
 const normalizeBooleanAttr = (value: string | null | undefined, defaultValue: boolean) => {
@@ -65,10 +51,7 @@ const normalizeOptions = (
 			//
 		}
 
-		if (isTime) {
-			if (isValidTimeString(jdp, attrVal)) return getValueObjectFromString(jdp, attrVal);
-			return getTimeValueObjectFromTimeOnlyString(jdp, attrVal) || {};
-		}
+		if (isTime) return parseTimeOption(jdp, attrVal) || {};
 
 		if (isValidDateString(jdp, attrVal)) return getValueObjectFromString(jdp, attrVal);
 		return {};
@@ -104,7 +87,8 @@ const normalizeOptions = (
 			...(get ? { get } : { value, writable: true })
 		});
 	};
-	setDefaultValue("container", "body");
+	// An explicit "body" must still override automatic modal detection.
+	setDefaultValue("container", "");
 	setDefaultValue("selector", "input[data-jdp]");
 	setDefaultValue("zIndex", 1000);
 	setDefaultValue("autoShow", true);

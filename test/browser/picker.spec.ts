@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
 import type { JalaliDatePickerOptions } from "../../src/models/types";
 
 const picker = "jdp-container";
@@ -32,6 +33,66 @@ async function open(page: Page, selector = "#field") {
 test.afterEach(async ({ page }) => {
 	expect((await page.pageErrors()).map((error) => error.message)).toEqual([]);
 });
+
+test("starts in the head and uses the configured time only when the date has no time", async ({ page }) => {
+	await page.clock.install({ time: new Date("2024-03-20T05:37:00Z") });
+	await page.setContent(`<!doctype html><head>
+		<script>${readFileSync(`${asset}.min.js`, "utf8")}</script>
+		<script>jalaliDatepicker.startWatch({ time: true, initTime: { hour: 12, minute: 15, second: 30 } });</script>
+		</head><body><input id="field" data-jdp value="1403/01/01"><input id="midnight" data-jdp value="1403/01/01 00:00:00"></body>`);
+	await page.addStyleTag({ path: `${asset}.min.css` });
+	await open(page);
+	await day(page, 2).click();
+	await expect(page.locator("#field")).toHaveValue("1403/01/02 12:15:30");
+	await open(page, "#midnight");
+	await day(page, 3).click();
+	await expect(page.locator("#midnight")).toHaveValue("1403/01/03 00:00:00");
+});
+
+for (const native of [true, false]) {
+	test(`keeps focus and position inside a ${native ? "native dialog" : "transformed modal"}`, async ({ page }) => {
+		await setup(page, { time: true });
+		await page.evaluate((useDialog) => {
+			const modal = document.createElement(useDialog ? "dialog" : "div");
+			modal.id = "modal";
+			modal.tabIndex = -1;
+			modal.style.cssText = "width:480px;height:340px;direction:ltr";
+			const field = document.getElementById("field") as HTMLInputElement;
+			field.value = "1403/01/01 09:00:00";
+			modal.appendChild(field);
+			document.body.appendChild(modal);
+			if (modal instanceof HTMLDialogElement) {
+				modal.showModal();
+			} else {
+				modal.setAttribute("aria-modal", "true");
+				modal.style.cssText += ";position:fixed;top:50%;left:50%;transform:translate(-50%,-50%)";
+				document.addEventListener("focusin", (event) => {
+					if (!modal.contains(event.target as Node)) modal.focus();
+				});
+			}
+		}, native);
+		await open(page);
+		await expect(page.locator("#modal jdp-overlay")).toHaveCount(1);
+		const gap = () => page.locator(picker).evaluate((panel) => {
+			const field = (document.getElementById("field") as HTMLElement).getBoundingClientRect();
+			const rect = panel.getBoundingClientRect();
+			return [Math.round(rect.left - field.left), Math.round(rect.top - field.bottom)];
+		});
+		await expect.poll(gap).toEqual([0, 0]);
+		await page.setViewportSize({ width: 1200, height: 900 });
+		await expect.poll(gap).toEqual([0, 0]);
+		const controls = page.locator("#modal jdp-container select");
+		await expect(controls).toHaveCount(5);
+		for (const control of await controls.all()) {
+			await control.focus();
+			await expect(control).toBeFocused();
+		}
+		await page.locator(".jdp-month select").selectOption("2");
+		await day(page, 4).click();
+		await page.locator(".jdp-time select").last().selectOption("14");
+		await expect(page.locator("#field")).toHaveValue("1403/02/04 14:00:00");
+	});
+}
 
 for (const suffix of [".min", ""]) {
 	test(`selects a day and synchronizes a hidden Gregorian field (${suffix || "unminified"})`, async ({ page }) => {
@@ -191,6 +252,24 @@ test("anchors to a scrolled input, flips above it and stays inside the viewport"
 
 test.describe("touch viewport", () => {
 	test.use({ viewport: { width: 375, height: 667 }, hasTouch: true });
+	test("keeps the overlay and bottom panel aligned to the viewport in a translated modal", async ({ page }) => {
+		await setup(page);
+		await page.evaluate(() => {
+			const modal = document.body.appendChild(document.createElement("div"));
+			modal.setAttribute("aria-modal", "true");
+			modal.style.cssText = "position:fixed;top:50%;left:50%;width:300px;height:400px;transform:translate(-50%,-50%)";
+			modal.appendChild(document.getElementById("field") as HTMLInputElement);
+		});
+		await open(page);
+		await expect(page.locator("[aria-modal] jdp-overlay")).toHaveCount(1);
+		expect(await page.locator("jdp-overlay").boundingBox()).toEqual({ x: 0, y: 0, width: 375, height: 667 });
+		const rect = await page.locator(picker).boundingBox();
+		expect(rect).toMatchObject({ x: 0, width: 375 });
+		expect(rect && Math.round(rect.y + rect.height)).toBe(667);
+		await day(page, 4).tap();
+		await expect(page.locator("#field")).toHaveValue("1403/01/04");
+	});
+
 	test("opens a full-width bottom panel and selects a date by touch", async ({ page }) => {
 		await setup(page, { time: true, hasSecond: false, autoReadOnlyInput: true });
 		await page.locator("#field").tap();

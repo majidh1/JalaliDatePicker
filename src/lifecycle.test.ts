@@ -5,6 +5,52 @@ const picker = () => element("jdp-container");
 const finishOpening = () => vi.advanceTimersByTime(300);
 
 describe("public API lifecycle", () => {
+	it("starts before body exists and keeps subsequent options when the body becomes ready", async () => {
+		const api = await loadDatepicker();
+		const body = document.body;
+		body.remove();
+		try {
+			api.startWatch({ selector: ".early", zIndex: 1200, time: true });
+			api.startWatch({ selector: ".latest" });
+			api.updateOptions({ zIndex: 2000 });
+		} finally {
+			document.documentElement.appendChild(body);
+		}
+		document.dispatchEvent(new Event("DOMContentLoaded"));
+		const input = body.appendChild(document.createElement("input"));
+		input.className = "latest";
+		input.focus();
+		expect(picker().style.zIndex).toBe("2000");
+		expect(document.querySelectorAll(".jdp-time")).toHaveLength(3);
+	});
+
+	it("reuses the picker and overlay across nested modals, ordinary inputs and explicit containers", async () => {
+		document.body.innerHTML = "<div aria-modal='true'><dialog open><input id='nested'></dialog><input id='outer'></div>";
+		const outside = await openPicker({ minDate: "attr" });
+		const api = window.jalaliDatepicker;
+		const panel = picker();
+		const overlay = element("jdp-overlay");
+		const nested = element<HTMLInputElement>("#nested");
+		const outer = element<HTMLInputElement>("#outer");
+		const checkParent = (input: HTMLInputElement, parent: Element | null) => {
+			api.show(input);
+			expect(panel.parentElement).toBe(parent);
+			expect(overlay.parentElement).toBe(parent);
+			expect(document.querySelectorAll("jdp-container")).toHaveLength(1);
+		};
+		nested.dataset.jdpMinDate = "1403/01/10";
+		checkParent(nested, nested.parentElement);
+		expect(findDay(3, 1, 1403)?.classList.contains("disabled-day")).toBe(true);
+		api.updateOptions({ zIndex: 2100 });
+		checkParent(outer, outer.parentElement);
+		expect(findDay(3, 1, 1403)?.classList.contains("disabled-day")).toBe(false);
+		checkParent(outside, document.body);
+		api.updateOptions({ container: "body" });
+		checkParent(nested, document.body);
+		api.updateOptions({ container: element("dialog") });
+		checkParent(outside, nested.parentElement);
+	});
+
 	it("stays closed when hide runs just before the opening transition ends", async () => {
 		const input = await openPicker();
 		vi.advanceTimersByTime(299);
@@ -119,6 +165,20 @@ describe("public API lifecycle", () => {
 		window.jalaliDatepicker.show(input);
 		expect(picker()).not.toBe(first);
 		expect(document.querySelectorAll("#modal jdp-container, #modal jdp-overlay")).toHaveLength(2);
+	});
+
+	it("does not recreate a removed modal's controls on hide or resize", async () => {
+		const modal = document.body.appendChild(document.createElement("section"));
+		modal.id = "temporary";
+		const input = await openPicker({ container: "#temporary" });
+		modal.remove();
+		window.dispatchEvent(new Event("resize"));
+		window.jalaliDatepicker.hide();
+		finishOpening();
+		expect(document.querySelector("jdp-container, jdp-overlay")).toBeNull();
+		window.jalaliDatepicker.updateOptions({ container: "body" });
+		window.jalaliDatepicker.show(input);
+		expect(picker().parentElement).toBe(document.body);
 	});
 
 	it("reports a missing custom container", async () => {

@@ -40,8 +40,9 @@ export interface JalaliDatePickerOptions {
 	initDate?: DateObject | "today" | "attr";
 	minTime?: TimeObject | "attr";
 	maxTime?: TimeObject | "attr";
-	/** Initial time object or a time string in the configured format. */
+	/** Initial time for an empty input or date without a time, in object or configured string format. */
 	initTime?: TimeObject | string;
+	/** Overrides automatic placement in the closest open dialog or modal, falling back to body. */
 	container?: string | HTMLElement;
 	selector?: string;
 	zIndex?: number;
@@ -87,6 +88,7 @@ export interface JalaliDatePickerOptions {
 export type IJalaliDatePickerExternalOptions = JalaliDatePickerOptions;
 
 export interface JalaliDatePickerApi {
+	/** Can run in the document head. Event listeners wait for the body to exist. */
 	startWatch(options?: JalaliDatePickerOptions): void;
 	show(input: HTMLInputElement): void;
 	hide(): void;

@@ -178,6 +178,14 @@ export const isValidTimeParts = (parts: string[], hasSecond: boolean) =>
 	Number(parts[1]) < 60 &&
 	(!hasSecond || Number(parts[2]) < 60);
 
+// Unlike the input, a time option can omit the date even in date-time mode.
+export const parseTimeOption = (jdp: JalaliDatePicker, value: string): TimeObject | undefined => {
+	if (isValidTimeString(jdp, value)) return getValueObjectFromString(jdp, value);
+	const parts = normalizeDigits(value).split(jdp.options.separatorChars.time);
+	if (!isValidTimeParts(parts, jdp.options.hasSecond)) return;
+	return { hour: Number(parts[0]), minute: Number(parts[1]), second: Number(parts[2]) || 0 };
+};
+
 export const getValueObjectFromString = (jdp: JalaliDatePicker, str: string) => {
 	const date = getDatePartsFromString(jdp, str);
 	const time = getTimePartsFromString(jdp, str);
@@ -248,8 +256,7 @@ export const getSelectedDatesFromString = (jdp: JalaliDatePicker, value: string,
 
 	for (let i = 0; i < dateParts.length; i++) {
 		const dateValue = dateParts[i].trim();
-		if (dateValue.length !== getDateStringLength(jdp)) continue;
-		const date = parseDate(jdp, dateValue);
+		const date = parseDateOnly(jdp, dateValue);
 		if (date && isValidDate(bounds, date)) selectedDates.push(date);
 	}
 
@@ -266,6 +273,8 @@ const parseDate = (jdp: JalaliDatePicker, str: string): DateObject | undefined =
 };
 
 export const isValidDateString = (jdp: JalaliDatePicker, str: string) => !!parseDate(jdp, str);
+
+export const parseDateOnly = (jdp: JalaliDatePicker, str: string) => str.length === getDateStringLength(jdp) ? parseDate(jdp, str) : undefined;
 
 export const isValidTimeString = (jdp: JalaliDatePicker, str: string) => {
 	if (!str) {

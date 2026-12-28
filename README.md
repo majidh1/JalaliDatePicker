@@ -78,7 +78,7 @@ dist/jalalidatepicker.min.js
 <input data-jdp>
 ```
 
-بعد از بارگذاری فایل JS و ایجاد `document.body`، مثلاً درست پیش از `</body>`، تقویم را فعال کنید:
+بعد از بارگذاری فایل JS، تقویم را فعال کنید. اگر `startWatch` را در `<head>` و پیش از ایجاد `document.body` اجرا کنید، اتصال رویدادها تا `DOMContentLoaded` به تعویق می‌افتد:
 
 ```html
 <script>
@@ -109,6 +109,10 @@ jalaliDatepicker.updateOptions(options);
 تقویم بین همهٔ ورودی‌ها مشترک است. `startWatch` را یک بار اجرا کنید؛ ورودی‌های جدید هم هنگام فوکوس شناسایی می‌شوند. برای نمایش دستی، ابتدا `startWatch({ autoShow: false })` و سپس `show(input)` را فراخوانی کنید. `hide()` حتی بلافاصله پس از `show()` تقویم را می‌بندد.
 
 در ابتدای هر بار رسم تقویم، `minDate` و `maxDate` یک بار خوانده می‌شوند. اگر ویژگی ورودی یا مقدار فیلد مرجع تغییر کند، محدودیت تازه در رسم بعدی اعمال می‌شود. برای نمایش فوری تغییرات، `show(input)` را دوباره فراخوانی کنید.
+
+### استفاده در پنجرهٔ محاوره‌ای
+
+هنگام باز شدن تقویم، نزدیک‌ترین `dialog[open]` یا `[aria-modal="true"]` میزبان تقویم و لایهٔ پس‌زمینه می‌شود تا منوهای تاریخ و زمان داخل پنجره فوکوس بگیرند. برای ورودی عادی، میزبان `body` است. اگر بین چند پنجره جابه‌جا می‌شوید، `container` را تعیین نکنید. برای انتخاب میزبان ثابت، یک عنصر یا selector مثل `container: "#myModal"` بدهید. حتی `container: "body"` هم تشخیص خودکار را غیرفعال می‌کند.
 
 ### استفاده در TypeScript
 
@@ -293,14 +297,14 @@ jalaliDatepicker.startWatch({
 | `time` | `false` | فعال بودن انتخاب زمان |
 | `hasSecond` | `true` | نمایش dropdown ثانیه در حالت زمان. با مقدار `"attr"` از `data-jdp-has-second` هر input خوانده می‌شود |
 | `initDate` | مقدار input یا امروز | تاریخ شروع نمایش تقویم، در محدودهٔ مجاز. مقدار آن می‌تواند object، `"today"` یا `"attr"` باشد. اگر ویژگی `data-jdp-init-date` موجود نباشد، در حالت `"attr"` از مقدار input یا امروز استفاده می‌شود. |
-| `initTime` | زمان محلی با ثانیهٔ صفر | برای ورودی خالی، یک شیء `{ hour, minute, second }` بدهید. زمان معتبر داخل ورودی اولویت دارد. |
+| `initTime` | زمان محلی با ثانیهٔ صفر | برای ورودی خالی یا تاریخ معتبر بدون ساعت، یک شیء `{ hour, minute, second }` یا رشته‌ای در قالب زمان تنظیم‌شده مثل `"09:15:30"` بدهید. زمان معتبر داخل ورودی، حتی نیمه‌شب، اولویت دارد. |
 | `minDate` | `undefined` | حداقل تاریخ مجاز. می‌تواند object، مقدار `"today"` یا `"attr"` باشد |
 | `maxDate` | `undefined` | حداکثر تاریخ مجاز. می‌تواند object، مقدار `"today"` یا `"attr"` باشد |
 | `minTime` | `undefined` | حداقل زمان مجاز. می‌تواند object یا `"attr"` باشد |
 | `maxTime` | `undefined` | حداکثر زمان مجاز. می‌تواند object یا `"attr"` باشد |
 | `today` | تاریخ سیستم | تاریخ امروز برای highlight و دکمه امروز |
 | `selector` | `"input[data-jdp]"` | selector مربوط به نمایش خودکار |
-| `container` | `"body"` | محل ساخته شدن datepicker و overlay |
+| `container` | خودکار | نزدیک‌ترین پنجرهٔ محاوره‌ای یا `body`؛ عنصر یا selector صریح اولویت دارد. |
 | `zIndex` | `1000` | z-index datepicker |
 | `autoShow` | `true` | نمایش خودکار هنگام focus روی inputهای مطابق selector |
 | `autoHide` | `true` | بستن خودکار هنگام کلیک بیرون از datepicker و input |
