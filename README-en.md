@@ -14,6 +14,8 @@ A lightweight dependency-free Jalali/Persian datepicker for selecting dates, tim
 
 [مستندات فارسی](README.md) · This guide covers the current branch. Use its `dist` files to try unreleased changes. npm and the CDN serve published releases.
 
+**Upgrading to 2.0.0?** Review the [release notes and migration guide](RELEASE-NOTES-en.md) and [changelog](ChangeLog-en.md), especially if you use time steps, modals, target inputs or TypeScript.
+
 <p align="center">
  <img src="res/sample1.png" width="32%"/>
  <img src="res/sample5.png" width="32%"/>
@@ -51,6 +53,8 @@ Copy these files from `node_modules/@majidh1/jalalidatepicker/dist/` to a public
 ```
 
 ### CDN
+
+These URLs load the latest published release. To stay on the previous version, replace `jalalidatepicker/dist/` with `jalalidatepicker@1.0.0/dist/` in both URLs.
 
 ```html
 <link rel="stylesheet" href="https://unpkg.com/@majidh1/jalalidatepicker/dist/jalalidatepicker.min.css">
@@ -319,8 +323,8 @@ The callback runs for each cell, including adjacent months (`inBeforeMonth` and 
 | `topSpace` | `0` | Space between the input and datepicker when shown below |
 | `bottomSpace` | `0` | Space between the input and datepicker when shown above |
 | `overflowSpace` | `-10` | Edge spacing used when preventing viewport overflow |
-| `minuteIncrement` | `1` | Minute dropdown step |
-| `hourIncrement` | `1` | Hour dropdown step |
+| `minuteIncrement` | `1` | Minute step for displayed and saved times, even when changing the day |
+| `hourIncrement` | `1` | Hour step for displayed and saved times, even when changing the day |
 | `mode` | `"single"` | Date selection mode: `"single"`, `"range"`, `"multiple"`, or `"attr"`. Range and multiple date selection hide the time controls even when `time: true`. |
 | `rangeSeparator` | `" - "` | Separator used between start and end dates in range mode |
 | `multipleSeparator` | `", "` | Separator used between dates in multiple mode |

@@ -7,7 +7,7 @@
   },
   "main": "dist/jalalidatepicker.min.js",
   "types": "dist/jalalidatepicker.d.ts",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "publishConfig": {
     "registry": "https://registry.npmjs.org/"
   },

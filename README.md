@@ -16,6 +16,8 @@
 
 [English documentation](README-en.md) · این راهنما مربوط به کد همین شاخه است. برای آزمودن تغییرات منتشرنشده، از فایل‌های `dist` همین شاخه استفاده کنید. npm و CDN نسخهٔ منتشرشده را ارائه می‌کنند.
 
+**ارتقا به 2.0.0:** اگر از گام زمانی، مودال، ورودی مقصد یا TypeScript استفاده می‌کنید، پیش از ارتقا [یادداشت انتشار و راهنمای مهاجرت](RELEASE-NOTES.md) و [فهرست تغییرات](ChangeLog.md) را بخوانید.
+
 <p align="center">
  <img src="res/sample1.png" width="32%"/>
  <img src="res/sample5.png" width="32%"/>
@@ -53,6 +55,8 @@ npm i @majidh1/jalalidatepicker
 ```
 
 ### استفاده از CDN
+
+نشانی‌های زیر آخرین نسخهٔ منتشرشده را دریافت می‌کنند. برای ماندن روی نسخهٔ قبلی، در هر دو نشانی به‌جای `jalalidatepicker/dist/` از `jalalidatepicker@1.0.0/dist/` استفاده کنید.
 
 ```html
 <link rel="stylesheet" href="https://unpkg.com/@majidh1/jalalidatepicker/dist/jalalidatepicker.min.css">
@@ -321,8 +325,8 @@ jalaliDatepicker.startWatch({
 | `topSpace` | `0` | فاصله datepicker از input وقتی زیر input است |
 | `bottomSpace` | `0` | فاصله datepicker از input وقتی بالای input است |
 | `overflowSpace` | `-10` | فاصله مجاز از لبه پنجره هنگام جلوگیری از خروج از صفحه |
-| `minuteIncrement` | `1` | گام دقیقه‌ها در dropdown زمان |
-| `hourIncrement` | `1` | گام ساعت‌ها در dropdown زمان |
+| `minuteIncrement` | `1` | گام دقیقه برای نمایش و ثبت زمان، حتی هنگام تغییر روز |
+| `hourIncrement` | `1` | گام ساعت برای نمایش و ثبت زمان، حتی هنگام تغییر روز |
 | `mode` | `"single"` | حالت انتخاب تاریخ. مقدارهای مجاز: `"single"`, `"range"`, `"multiple"`, `"attr"`. هنگام انتخاب بازه یا چند تاریخ، حتی با `time: true` فقط تقویم نمایش داده می‌شود. |
 | `rangeSeparator` | `" - "` | جداکننده تاریخ شروع و پایان در حالت range |
 | `multipleSeparator` | `", "` | جداکننده تاریخ‌ها در حالت multiple |
