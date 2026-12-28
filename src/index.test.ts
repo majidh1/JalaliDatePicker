@@ -1,47 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { DateObject, DayOptions, JalaliDatePickerOptions } from "./models/types";
+import { DayOptions } from "./models/types";
 import { EVENT_CHANGE_INPUT_STR } from "./constants";
-
-declare global {
-	interface Window {
-		jalaliDatepicker: {
-			startWatch(options?: Record<string, unknown>): void;
-			show(input: HTMLInputElement): void;
-			hide(): void;
-			updateOptions(options: Record<string, unknown>): void;
-		};
-	}
-}
-
-const loadDatepicker = async () => {
-	vi.resetModules();
-	await import("./index");
-	return window.jalaliDatepicker;
-};
-
-const findDay = (day: number, month: number, year: number) =>
-	Array.from(document.querySelectorAll<HTMLElement>(".jdp-day")).find(
-		(element) => (element as unknown as DateObject).day === day && (element as unknown as DateObject).month === month && (element as unknown as DateObject).year === year
-	);
-
-beforeEach(() => {
-	document.body.replaceWith(document.createElement("body"));
-	delete (window as Partial<Window>).jalaliDatepicker;
-});
+import { findDay, loadDatepicker, openPicker } from "./test/picker";
 
 describe("date navigation and selection limits", () => {
-	const openPicker = async (options: Partial<JalaliDatePickerOptions>, value = "", attributes: Record<string, string> = {}) => {
-		const jdp = await loadDatepicker();
-		const input = document.createElement("input");
-		input.value = value;
-		Object.assign(input.dataset, attributes);
-		document.body.appendChild(input);
-		jdp.startWatch({ today: { year: 1403, month: 1, day: 1 }, ...options });
-		jdp.show(input);
-		return input;
-	};
-
 	const changeMinute = (minute: string) => {
 		const select = document.querySelector<HTMLSelectElement>(".jdp-time select");
 		if (!select) throw new Error("Missing minute selector");

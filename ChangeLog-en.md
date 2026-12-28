@@ -1,3 +1,8 @@
+## Unreleased
+
+- Fixed hour, minute and second validation in time strings, date-time values and HTML time limits. Values such as `99:99:99` are now rejected.
+- Updated both guides with corrected `dayRendering` usage, linked input examples and invalid time handling.
+
 ## V1.0.0
 
 Stable 1.0.0 release with a rebuilt project structure.

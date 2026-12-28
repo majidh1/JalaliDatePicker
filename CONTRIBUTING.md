@@ -37,7 +37,8 @@
 ابتدا repository را fork و clone کنید، سپس dependencyها را نصب کنید:
 
 ```shell
-npm install
+npm ci
+npx playwright install --only-shell chromium firefox webkit
 ```
 
 اجرای محیط توسعه:
@@ -50,15 +51,14 @@ npm run dev
 
 ## بررسی تغییرات قبل از Pull Request
 
-قبل از ارسال Pull Request این دستورها را اجرا کنید:
+حین توسعه `npm test` را اجرا کنید. قبل از ارسال Pull Request:
 
 ```shell
-npm test
-npm run lint
-npm run build
+npm run verify
+git diff --exit-code -- dist
 ```
 
-انتظار داریم هر سه دستور بدون خطا اجرا شوند.
+اگر `dist` تغییر کرده، خروجی را بازبینی و همراه سورس ثبت کنید. اگر باگی را برطرف می‌کنید، اول یک تست بنویسید که روی نسخهٔ قبلی با دلیل مورد انتظار شکست بخورد. [راهنمای تست](TESTING.md)
 
 ## ساختار خروجی
 
@@ -101,14 +101,14 @@ dist/jalalidatepicker.min.js
 
 ## نسخه‌دهی و انتشار
 
-انتشار npm توسط maintainer انجام می‌شود. workflow انتشار فقط زمانی publish می‌کند که نسخه موجود در `package.json` با نسخه منتشرشده در npm متفاوت باشد.
+انتشار فقط از `main`، پس از قبولی هر دو کار CI و در صورتی انجام می‌شود که نسخهٔ داخل بسته قبلاً در npm منتشر نشده باشد. اجرای دستی از workflow به نام `CI` روی `main` نیز همین شرایط انتشار را دارد.
 
 برای release، maintainer باید:
 
-1. نسخه `package.json` را به‌روزرسانی کند.
+1. نسخه `package.json` و `package-lock.json` را با هم به‌روز کند.
 2. changelog را به‌روزرسانی کند.
-3. `npm test`, `npm run lint`, و `npm run build` را اجرا کند.
-4. تغییرات را در branch اصلی merge کند.
+3. `npm run verify` را اجرا کند و فایل‌های `dist` را بررسی کند.
+4. تغییرات را در branch اصلی merge و نتیجهٔ انتشار همان فایل آزمایش‌شدهٔ `.tgz` را کنترل کند.
 
 ## ارتباط
 

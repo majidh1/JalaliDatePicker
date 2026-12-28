@@ -1,0 +1,163 @@
+import { expect, test, type Page } from "@playwright/test";
+import type { JalaliDatePickerOptions } from "../../src/models/types";
+
+const picker = "jdp-container";
+const asset = "tmp/packed-jdp/package/dist/jalalidatepicker";
+const day = (page: Page, dayNumber: number) => page.locator(".jdp-day:not(.not-in-month)").filter({ hasText: new RegExp(`^${dayNumber}$`) });
+
+type BrowserOptions = Partial<Omit<JalaliDatePickerOptions, "dayRendering" | "targetValueInput" | "container">> & { targetValueInput?: string };
+
+async function setup(page: Page, options: BrowserOptions = {}, suffix = ".min") {
+	await page.clock.install({ time: new Date("2024-03-20T05:37:00Z") });
+	await page.setContent(`<!doctype html>
+		<html lang="fa" dir="rtl"><meta name="viewport" content="width=device-width, initial-scale=1">
+		<style>body { margin: 0 } #field { width: 160px } #outside { position:fixed; bottom:10px; left:10px }</style>
+		<input id="field" data-jdp><input id="target" type="hidden"><button id="outside">بیرون</button>
+		</html>`);
+	await page.addStyleTag({ path: `${asset}${suffix}.css` });
+	await page.addScriptTag({ path: `${asset}${suffix}.js` });
+	await page.evaluate((settings) => window.jalaliDatepicker.startWatch(settings), options);
+}
+
+async function open(page: Page, selector = "#field") {
+	await page.locator(selector).click();
+	await expect(page.locator(picker)).toBeVisible();
+	// Complete the opening transition before exercising normal close behavior.
+	await page.clock.fastForward(350);
+	await page.locator(picker).evaluate(async (node) => {
+		await Promise.all(node.getAnimations().map((animation) => animation.finished));
+	});
+}
+
+test.afterEach(async ({ page }) => {
+	expect((await page.pageErrors()).map((error) => error.message)).toEqual([]);
+});
+
+for (const suffix of [".min", ""]) {
+	test(`selects a day and synchronizes a hidden Gregorian field (${suffix || "unminified"})`, async ({ page }) => {
+		await setup(page, { targetValueInput: "#target", targetValueType: "gregorian" }, suffix);
+		await page.evaluate(() => {
+			const input = document.querySelector<HTMLInputElement>("#field");
+			input?.addEventListener("change", () => {
+				input.dataset.seen = document.querySelector<HTMLInputElement>("#target")?.value;
+			});
+		});
+		await open(page);
+		await expect(page.locator(picker)).toHaveCSS("direction", "rtl");
+		await expect(day(page, 1)).toHaveClass(/\btoday\b/);
+		await day(page, 2).click();
+		await expect(page.locator("#field")).toHaveValue("1403/01/02");
+		await expect(page.locator("#field")).toHaveAttribute("data-seen", "2024-03-21");
+		await expect(page.locator(picker)).toBeHidden();
+	});
+}
+
+test("navigates through leap Esfand and closes only after the second endpoint", async ({ page }) => {
+	await setup(page, { mode: "range", changeMonthRotateYear: true, initDate: { year: 1403, month: 12, day: 1 } });
+	await open(page);
+	await day(page, 30).click();
+	await expect(page.locator(picker)).toBeVisible();
+	await page.locator(".jdp-months .jdp-icon-plus").click();
+	await expect(page.locator(".jdp-year select")).toHaveValue("1404");
+	await day(page, 1).click();
+	await expect(page.locator("#field")).toHaveValue("1403/12/30 - 1404/01/01");
+	await expect(page.locator(picker)).toBeHidden();
+});
+
+test("reopens after Escape and dismisses on outside click", async ({ page }) => {
+	await setup(page);
+	await open(page);
+	await page.keyboard.press("Escape");
+	await expect(page.locator(picker)).toBeHidden();
+	await expect(page.locator("#field")).not.toBeFocused();
+	await open(page);
+	await page.locator("#outside").click();
+	await expect(page.locator(picker)).toBeHidden();
+	await expect(page.locator("#field")).toHaveValue("");
+});
+
+test("preserves input-specific settings when updating options in a dynamic form", async ({ page }) => {
+	await setup(page, { mode: "attr", minDate: "attr" });
+	await page.locator("#field").evaluate((input) => input.setAttribute("data-jdp-min-date", "1403/01/10"));
+	await open(page);
+	await day(page, 5).click();
+	await expect(page.locator("#field")).toHaveValue("");
+	await page.evaluate(() => {
+		window.jalaliDatepicker.updateOptions({ zIndex: 3000 });
+		const input = document.createElement("input");
+		input.id = "second";
+		input.dataset.jdp = "";
+		input.dataset.jdpMode = "multiple";
+		document.getElementById("field")?.after(input);
+	});
+	await open(page, "#second");
+	await day(page, 5).click();
+	await day(page, 3).click();
+	await expect(page.locator("#second")).toHaveValue("1403/01/03, 1403/01/05");
+	await expect(page.locator("#field")).toHaveValue("");
+	await expect(page.locator(picker)).toHaveCSS("z-index", "3000");
+});
+
+test("discards an impossible clock value when picking a new time", async ({ page }) => {
+	await setup(page, { date: false, time: true, showSelectTimeBtnAlways: true });
+	await page.locator("#field").evaluate((field: HTMLInputElement) => {
+		field.value = "99:99:99";
+	});
+	await open(page);
+	await expect(page.locator("#field")).toHaveValue("99:99:99");
+	await page.locator(".jdp-btn-today").click();
+	await expect(page.locator("#field")).toHaveValue("09:07:00");
+});
+
+test("uses a real select control to register time steps and clear both fields", async ({ page }) => {
+	await setup(page, { time: true, hasSecond: false, minuteIncrement: 15, targetValueInput: "#target", targetValueType: "gregorian" });
+	await open(page);
+	const minute = page.locator(".jdp-time select").first();
+	await expect(minute).toHaveValue("00");
+	await minute.selectOption("15");
+	await expect(page.locator("#field")).toHaveValue("1403/01/01 09:15");
+	await expect(page.locator("#target")).toHaveValue("2024-03-20 09:15");
+	await page.locator(".jdp-btn-empty").click();
+	await expect(page.locator("#field")).toHaveValue("");
+	await expect(page.locator("#target")).toHaveValue("");
+});
+
+test("anchors to a scrolled input, flips above it and stays inside the viewport", async ({ page }) => {
+	await setup(page, { position: "right", bottomSpace: 8 });
+	await page.evaluate(() => {
+		const scroller = document.createElement("div");
+		scroller.style.cssText = "position:fixed; top:500px; right:0; height:250px; overflow:auto";
+		const field = document.getElementById("field") as HTMLInputElement;
+		field.style.margin = "160px 0 400px";
+		scroller.appendChild(field);
+		document.body.appendChild(scroller);
+	});
+	await open(page);
+	const gap = () => page.evaluate(() => {
+		const field = document.querySelector("#field") as HTMLElement;
+		const popup = document.querySelector("jdp-container") as HTMLElement;
+		return Math.round(field.getBoundingClientRect().top - popup.getBoundingClientRect().bottom);
+	});
+	await expect.poll(gap).toBe(8);
+	const fieldTop = () => page.locator("#field").evaluate((input) => input.getBoundingClientRect().top);
+	const before = await fieldTop();
+	await page.locator("#field").evaluate((input) => input.parentElement?.scrollBy(0, 60));
+	await expect.poll(fieldTop).toBe(before - 60);
+	await expect.poll(gap).toBe(8);
+	await expect(page.locator(picker)).toBeInViewport({ ratio: 0.99 });
+});
+
+test.describe("touch viewport", () => {
+	test.use({ viewport: { width: 375, height: 667 }, hasTouch: true });
+	test("opens a full-width bottom panel and selects a date by touch", async ({ page }) => {
+		await setup(page, { time: true, hasSecond: false, autoReadOnlyInput: true });
+		await page.locator("#field").tap();
+		await page.clock.fastForward(350);
+		await expect(page.locator("jdp-overlay")).toBeVisible();
+		await expect(page.locator(picker)).toHaveCSS("width", "375px");
+		await expect(page.locator(picker)).toHaveCSS("bottom", "0px");
+		await expect(page.locator(picker)).toBeInViewport({ ratio: 0.99 });
+		await day(page, 4).tap();
+		await expect(page.locator("#field")).toHaveValue("1403/01/04 09:07");
+	});
+});

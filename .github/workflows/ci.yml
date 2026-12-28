@@ -2,49 +2,69 @@ name: CI
 
 on:
   push:
-    branches:
-      - main
+    branches: [main, version2]
   pull_request:
-    branches:
-      - main
+    branches: [main, version2]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  test:
+  unit:
+    name: Node 22 / UTC
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     env:
-      NODE_ENV: development
-
+      TZ: UTC
     steps:
-      - name: Checkout
-        uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
+  verify:
+    name: Node 24 / Tehran / coverage and packed browsers
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TZ: Asia/Tehran
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium firefox webkit
+      - run: npm run verify
+      - name: Check committed build output
+        run: git diff --exit-code -- dist
+      - name: Save coverage, browser report and failure traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: |
+            coverage/
+            playwright-report/
+            test-results/
+          retention-days: 14
+          if-no-files-found: warn
+      - name: Save tested package
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-package
+          path: tmp/packed-jdp/*.tgz
+          retention-days: 7
+          if-no-files-found: error
 
-      - name: Show tool versions
-        run: |
-          node --version
-          npm --version
-
-      - name: Use stable npm
-        run: npm install -g npm@10.9.2
-
-      - name: Install dependencies
-        timeout-minutes: 5
-        run: npm i
-
-      - name: Verify test dependencies
-        run: npm ls vitest --depth=0
-
-      - name: Test
-        run: npm test
-
-      - name: Lint
-        run: npm run lint
-
-      - name: Build
-        run: npm run build
+  publish:
+    needs: [unit, verify]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    uses: ./.github/workflows/publish_npm.yaml
+    secrets:
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}

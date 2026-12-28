@@ -5,13 +5,14 @@
 [![npm version](https://badge.fury.io/js/%40majidh1%2Fjalalidatepicker.svg)](https://www.npmjs.com/package/@majidh1/jalalidatepicker)
 <img src="res/filesizegzip.svg" width="102px"/>
 <img src="res/filesize.svg" width="87px"/>
-<img src="https://shields.io/badge/build-passing-blue"/>
-<img src="https://shields.io/badge/analyze-passing-blue"/>
+[![CI](https://github.com/majidh1/JalaliDatePicker/actions/workflows/ci.yml/badge.svg)](https://github.com/majidh1/JalaliDatePicker/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg?style=plastic)](https://raw.githubusercontent.com/majidh1/JalaliDatePicker/main/LICENSE)
 
 </div>
 
 A lightweight dependency-free Jalali/Persian datepicker for selecting dates, times, or date-time values in browser forms.
+
+[مستندات فارسی](README.md) · This guide covers the current branch. Use its `dist` files to try unreleased changes. npm and the CDN serve published releases.
 
 <p align="center">
  <img src="res/sample1.png" width="32%"/>
@@ -42,7 +43,7 @@ A lightweight dependency-free Jalali/Persian datepicker for selecting dates, tim
 npm i @majidh1/jalalidatepicker
 ```
 
-Then include the generated CSS and JS files in your page:
+Copy these files from `node_modules/@majidh1/jalalidatepicker/dist/` to a public directory on your site and reference their URLs:
 
 ```html
 <link rel="stylesheet" href="jalalidatepicker.min.css">
@@ -67,13 +68,15 @@ dist/jalalidatepicker.min.js
 
 ## Quick Start
 
+Start the HTML document with `<!doctype html>`. In quirks mode WebKit can render the calendar taller than the viewport.
+
 Add the `data-jdp` attribute to an input:
 
 ```html
 <input data-jdp>
 ```
 
-Start the watcher after the JS file is loaded:
+Start the watcher after the script loads and `document.body` exists, for example just before `</body>`:
 
 ```html
 <script>
@@ -100,6 +103,8 @@ jalaliDatepicker.updateOptions(options);
 | `show(input)` | Manually shows the datepicker for an `HTMLInputElement` |
 | `hide()` | Hides the current datepicker |
 | `updateOptions(options)` | Updates only the supplied options. Settings configured as `"attr"` continue to be read from each input unless explicitly changed. |
+
+All inputs share one picker. Call `startWatch` once. Inputs added later are detected on focus. To open it manually, call `startWatch({ autoShow: false })` first, then `show(input)`. Reopen the picker to see updated display options. Calling `hide()` during the first 300 ms of opening can cause the picker to reopen.
 
 ## Examples
 
@@ -209,7 +214,7 @@ If the user selects `1403/01/01`, the target input receives `2024-03-20`.
 ```
 
 Selecting `1403/01/01` and `1403/01/05` writes `1403/01/01 - 1403/01/05`.
-Range and multiple modes write date-only values.
+The first click writes the start date. The second sorts the endpoints. Select the same day twice for a one-day range. A third click starts a new range.
 
 ### Multiple Date Selection
 
@@ -225,7 +230,7 @@ Range and multiple modes write date-only values.
 ```
 
 Selected dates are sorted and written as a separated list, for example `1403/01/01, 1403/01/05`.
-Range and multiple modes write date-only values.
+Select a date again to remove it. Range and multiple modes write date-only values.
 
 Both modes accept Persian, Arabic-Indic and ASCII digits. When reading an existing selection, the picker ignores invalid dates and dates outside `minDate` and `maxDate`. The input text stays unchanged until the next selection.
 
@@ -249,23 +254,18 @@ When `mode` is `"attr"`, each input reads its mode from `data-jdp-mode`. Valid v
 ```js
 jalaliDatepicker.startWatch({
  dayRendering(dayOptions, input) {
-  if (dayOptions.weekDay === 6) {
-   return {
-    ...dayOptions,
-    isValid: false
-   };
-  }
-
+  const nowruz = dayOptions.month === 1 && dayOptions.day <= 4;
   return {
-   isHoliday: dayOptions.month === 1 && dayOptions.day <= 4,
-   className: dayOptions.month === 1 && dayOptions.day <= 4 ? "nowruz" : "",
-   isValid: dayOptions.isValid
+   ...dayOptions,
+   isHoliday: nowruz,
+   className: dayOptions.className + (nowruz ? ".nowruz" : ""),
+   isValid: dayOptions.isValid && dayOptions.weekDay !== 6
   };
  }
 });
 ```
 
-`dayRendering` can mark days as holidays, add CSS classes, or disable specific days. `dayOptions.weekDay` is also available; with the default Jalali weekday order, Saturday is `0` and Friday is `6`.
+The callback runs for each cell, including adjacent months (`inBeforeMonth` and `inAfterMonth`). `input` is the active input. Saturday is `0` and Friday is `6`. Append a dot-prefixed class to `className` to preserve built-in classes. `isHoliday` changes the appearance; `isValid` controls selection. The Today button only checks `minDate` and `maxDate`. For custom restrictions, hide it with `showTodayBtn: false` and validate the form value as well.
 
 ## Options
 
@@ -275,7 +275,7 @@ jalaliDatepicker.startWatch({
 | `time` | `false` | Enables time selection |
 | `hasSecond` | `true` | Shows the seconds dropdown when time selection is enabled. Use `"attr"` to read it from each input's `data-jdp-has-second` attribute |
 | `initDate` | Input value or today | Initial date shown within the allowed bounds. Accepts a date object, `"today"` or `"attr"`. If `data-jdp-init-date` is missing in `"attr"` mode, the picker uses the input value or today. |
-| `initTime` | Current system time | Initially displayed time |
+| `initTime` | Local time with zero seconds | Supply an `{ hour, minute, second }` object for an empty input. A valid time in the input takes precedence. |
 | `minDate` | `undefined` | Minimum allowed date. Can be an object, `"today"`, or `"attr"` |
 | `maxDate` | `undefined` | Maximum allowed date. Can be an object, `"today"`, or `"attr"` |
 | `minTime` | `undefined` | Minimum allowed time. Can be an object or `"attr"` |
@@ -286,9 +286,9 @@ jalaliDatepicker.startWatch({
 | `zIndex` | `1000` | Datepicker z-index |
 | `autoShow` | `true` | Automatically shows on focus |
 | `autoHide` | `true` | Automatically hides when clicking outside the datepicker and input |
-| `autoReadOnlyInput` | Mobile-dependent | Makes the input readonly when the datepicker opens |
-| `hideAfterChange` | `true` | Hides after a value is selected |
-| `hideAfterChangeWithTime` | `false` | Hides after changes even when time selection is enabled |
+| `autoReadOnlyInput` | Mobile-dependent | When enabled, the input stays `readonly` after the picker closes. |
+| `hideAfterChange` | `true` | Closes on single date selection, range completion or clearing. Selecting a day in multiple mode keeps the picker open. |
+| `hideAfterChangeWithTime` | `false` | In single mode with time enabled, both this and `hideAfterChange` must be enabled to close on a change. |
 | `changeMonthRotateYear` | `false` | Changes year when navigating from month 12 to 1 or 1 to 12 |
 | `showTodayBtn` | `true` | Shows the today button |
 | `showEmptyBtn` | `true` | Shows the clear button |
@@ -351,6 +351,8 @@ jalaliDatepicker.startWatch({
 
 ## Input Attributes
 
+Set the corresponding option to `"attr"` to read a value from HTML. `data-jdp`, `data-jdp-only-date` and `data-jdp-only-time` work by presence. Use only one of the two `only` attributes per input.
+
 | Attribute | Description |
 | --- | --- |
 | `data-jdp` | Enables the datepicker for the input |
@@ -366,12 +368,22 @@ jalaliDatepicker.startWatch({
 | `data-jdp-target-value-input` | Selector for the target input |
 | `data-jdp-target-value-type` | Target value type, such as `gregorian` |
 
+Initial date and date/time limit attributes can reference another input. For example, the end date reads its lower bound from `#start` when opened:
+
+```html
+<input id="start" data-jdp>
+<input data-jdp data-jdp-min-date="#start">
+<script>
+ jalaliDatepicker.startWatch({ minDate: "attr" });
+</script>
+```
+
 Example with per-input attributes:
 
 ```html
 <input
  data-jdp
- data-jdp-init-date="1403/01/01"
+ data-jdp-init-date="1403/01/10"
  data-jdp-min-date="1403/01/10"
  data-jdp-max-date="1403/12/29"
  data-jdp-target-value-input="#gregorian-date"
@@ -408,6 +420,8 @@ document.querySelector("input[data-jdp]").addEventListener("jdp:change", functio
 
 ## Value Formats
 
+The picker accepts ASCII, Persian and Arabic-Indic digits. Use two digits for the month, day and each time component. Every day in Jalali years 1300–1500 has been checked against the Persian calendar in `Intl`. Some year boundaries outside that interval have known conversion discrepancies.
+
 Default date format:
 
 ```text
@@ -432,6 +446,19 @@ When `hasSecond: false`, the time value has no seconds:
 13:05
 ```
 
+Hours range from `00` to `23`, minutes and seconds from `00` to `59`. For example, `23:59:59` is valid; `24:00:00`, `12:60:00` and `99:99:99` are invalid. When the picker opens with an invalid time, it keeps any valid date and initializes the controls from local time with zero seconds, applying limits and steps. The input text stays unchanged until selection or clearing. Validate manually typed text before submitting the form.
+
+Invalid time limits in HTML attributes are ignored. Example of a time window without seconds:
+
+```html
+<input data-jdp data-jdp-only-time data-jdp-min-time="09:00" data-jdp-max-time="17:30">
+<script>
+ jalaliDatepicker.startWatch({
+  hasSecond: false, minTime: "attr", maxTime: "attr", minuteIncrement: 15
+ });
+</script>
+```
+
 ## Samples
 
 - [HTML/JS sample](https://codesandbox.io/p/sandbox/jalalidatepicker-js-753tph)
@@ -444,10 +471,10 @@ When `hasSecond: false`, the time value has no seconds:
 
 ## Development
 
-Install dependencies:
+Use Node.js 22 (22.13+) or 24 for development:
 
 ```shell
-npm install
+npm ci
 ```
 
 Start the development server:
@@ -456,17 +483,22 @@ Start the development server:
 npm run dev
 ```
 
-Run tests:
+Run the fast suite, watch mode or coverage separately:
 
 ```shell
 npm test
+npm run test:watch
+npm run test:coverage
 ```
 
-Run lint:
+Install the browsers once per Playwright version. The full check runs lint, type checking, coverage, a production build and browser tests against the npm archive:
 
 ```shell
-npm run lint
+npx playwright install --only-shell chromium firefox webkit
+npm run verify
 ```
+
+On Linux add `--with-deps` to the browser installation command. Open `coverage/index.html` for the coverage report or run `npx playwright show-report` for browser results. See the [testing guide](TESTING.md) and [assessment](TEST-REPORT.md) (Persian).
 
 Build production files:
 

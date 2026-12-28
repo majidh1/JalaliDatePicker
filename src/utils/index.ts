@@ -164,7 +164,7 @@ export const isValidValueString = (jdp: JalaliDatePicker, str: string) => {
 	const timePattern = jdp.options.time ? `\\d{2}${timeSeparator}\\d{2}` + (jdp.options.hasSecond ? `${timeSeparator}\\d{2}` : "") : "";
 	const regex = new RegExp(`^${datePattern}${datePattern && timePattern ? betweenSeparator : ""}${timePattern}$`);
 
-	return regex.test(normalizeDigits(str)) && (!jdp.options.date || isValidDateString(jdp, str));
+	return regex.test(normalizeDigits(str)) && (!jdp.options.date || isValidDateString(jdp, str)) && (!jdp.options.time || isValidTimeString(jdp, str));
 };
 
 export const getDatePartsFromString = (jdp: JalaliDatePicker, str: string) => {
@@ -181,7 +181,11 @@ export const getTimePartsFromString = (jdp: JalaliDatePicker, str: string) => {
 	return normalizeDigits(str).split(sepOpt.time);
 };
 
-export const isValidTimeParts = (parts: string[], hasSecond: boolean) => hasValidPartLengths(parts, hasSecond ? [2, 2, 2] : [2, 2]);
+export const isValidTimeParts = (parts: string[], hasSecond: boolean) =>
+	hasValidPartLengths(parts, hasSecond ? [2, 2, 2] : [2, 2]) &&
+	Number(parts[0]) < 24 &&
+	Number(parts[1]) < 60 &&
+	(!hasSecond || Number(parts[2]) < 60);
 
 export const getValueObjectFromString = (jdp: JalaliDatePicker, str: string) => {
 	const date = getDatePartsFromString(jdp, str);

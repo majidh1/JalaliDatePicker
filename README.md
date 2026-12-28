@@ -5,8 +5,7 @@
 [![npm version](https://badge.fury.io/js/%40majidh1%2Fjalalidatepicker.svg?v=new)](https://www.npmjs.com/package/@majidh1/jalalidatepicker)
 <img src="res/filesizegzip.svg" width="102px"/>
 <img src="res/filesize.svg" width="87px"/>
-<img src="https://shields.io/badge/build-passing-blue"/>
-<img src="https://shields.io/badge/analyze-passing-blue"/>
+[![CI](https://github.com/majidh1/JalaliDatePicker/actions/workflows/ci.yml/badge.svg)](https://github.com/majidh1/JalaliDatePicker/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg?style=plastic)](https://raw.githubusercontent.com/majidh1/JalaliDatePicker/main/LICENSE)
 
 </div>
@@ -14,6 +13,8 @@
 <div dir="rtl">
 
 یک datepicker سبک و بدون وابستگی برای انتخاب تاریخ جلالی، زمان، یا تاریخ و زمان در صفحات وب.
+
+[English documentation](README-en.md) · این راهنما مربوط به کد همین شاخه است. برای آزمودن تغییرات منتشرنشده، از فایل‌های `dist` همین شاخه استفاده کنید. npm و CDN نسخهٔ منتشرشده را ارائه می‌کنند.
 
 <p align="center">
  <img src="res/sample1.png" width="32%"/>
@@ -44,7 +45,7 @@
 npm i @majidh1/jalalidatepicker
 ```
 
-سپس فایل‌های CSS و JS خروجی را در صفحه اضافه کنید:
+فایل‌های زیر را از `node_modules/@majidh1/jalalidatepicker/dist/` به مسیر عمومی سایت کپی کنید و نشانی آن‌ها را در صفحه بگذارید:
 
 ```html
 <link rel="stylesheet" href="jalalidatepicker.min.css">
@@ -69,13 +70,15 @@ dist/jalalidatepicker.min.js
 
 ## شروع سریع
 
+سند HTML را با `<!doctype html>` شروع کنید. در حالت قدیمی مرورگر (Quirks Mode) ممکن است در WebKit ارتفاع تقویم بیش از صفحه شود.
+
 به input مورد نظر attribute زیر را اضافه کنید:
 
 ```html
 <input data-jdp>
 ```
 
-بعد از load شدن فایل JS، datepicker را فعال کنید:
+بعد از بارگذاری فایل JS و ایجاد `document.body`، مثلاً درست پیش از `</body>`، تقویم را فعال کنید:
 
 ```html
 <script>
@@ -102,6 +105,8 @@ jalaliDatepicker.updateOptions(options);
 | `show(input)` | نمایش دستی datepicker برای یک `HTMLInputElement` |
 | `hide()` | بستن datepicker فعلی |
 | `updateOptions(options)` | فقط گزینه‌های ارسالی را تغییر می‌دهد. گزینه‌هایی که روی `"attr"` تنظیم شده‌اند همچنان از هر input جداگانه خوانده می‌شوند، مگر اینکه صریحاً تغییرشان دهید. |
+
+تقویم بین همهٔ ورودی‌ها مشترک است. `startWatch` را یک بار اجرا کنید؛ ورودی‌های جدید هم هنگام فوکوس شناسایی می‌شوند. برای نمایش دستی، ابتدا `startWatch({ autoShow: false })` و سپس `show(input)` را فراخوانی کنید. برای دیدن تغییر تنظیمات نمایشی، تقویم را دوباره باز کنید. اگر در ۳۰۰ میلی‌ثانیهٔ اول `hide()` را فراخوانی کنید، ممکن است تقویم دوباره باز شود.
 
 ## مثال‌ها
 
@@ -211,7 +216,7 @@ jalaliDatepicker.updateOptions(options);
 ```
 
 با انتخاب `1403/01/01` و `1403/01/05` مقدار input برابر `1403/01/01 - 1403/01/05` می‌شود.
-حالت‌های `range` و `multiple` خروجی را به صورت فقط تاریخ می‌نویسند.
+اولین کلیک ابتدای بازه را می‌نویسد. با کلیک دوم دو تاریخ مرتب می‌شوند؛ انتخاب مجدد همان روز یک بازهٔ یک‌روزه می‌سازد. کلیک سوم بازهٔ تازه‌ای را شروع می‌کند.
 
 ### انتخاب چند تاریخ
 
@@ -227,7 +232,7 @@ jalaliDatepicker.updateOptions(options);
 ```
 
 تاریخ‌های انتخاب‌شده مرتب می‌شوند و به صورت لیست جداشده نوشته می‌شوند، مثلا `1403/01/01, 1403/01/05`.
-حالت‌های `range` و `multiple` خروجی را به صورت فقط تاریخ می‌نویسند.
+با انتخاب دوبارهٔ یک تاریخ، آن تاریخ حذف می‌شود. در `range` و `multiple` فقط تاریخ ثبت می‌شود.
 
 در هر دو حالت، ارقام فارسی، عربی و انگلیسی پذیرفته می‌شوند. هنگام خواندن مقدار اولیه، تاریخ‌های نامعتبر یا خارج از محدودهٔ `minDate` و `maxDate` نادیده گرفته می‌شوند. متن ورودی تا انتخاب بعدی کاربر تغییر نمی‌کند.
 
@@ -251,23 +256,18 @@ jalaliDatepicker.updateOptions(options);
 ```js
 jalaliDatepicker.startWatch({
  dayRendering(dayOptions, input) {
-  if (dayOptions.weekDay === 6) {
-   return {
-    ...dayOptions,
-    isValid: false
-   };
-  }
-
+  const nowruz = dayOptions.month === 1 && dayOptions.day <= 4;
   return {
-   isHoliday: dayOptions.month === 1 && dayOptions.day <= 4,
-   className: dayOptions.month === 1 && dayOptions.day <= 4 ? "nowruz" : "",
-   isValid: dayOptions.isValid
+   ...dayOptions,
+   isHoliday: nowruz,
+   className: dayOptions.className + (nowruz ? ".nowruz" : ""),
+   isValid: dayOptions.isValid && dayOptions.weekDay !== 6
   };
  }
 });
 ```
 
-با `dayRendering` می‌توانید روزها را disabled کنید، class اضافه کنید، یا روز را به عنوان تعطیل نمایش دهید. مقدار `weekDay` هم داخل `dayOptions` در دسترس است؛ در ترتیب پیش‌فرض روزهای شمسی، شنبه `0` و جمعه `6` است.
+این تابع برای هر خانه، از جمله روزهای ماه قبل و بعد (`inBeforeMonth` و `inAfterMonth`)، اجرا می‌شود. `input` ورودی فعال است. شنبه `0` و جمعه `6` است. برای حفظ کلاس‌های تقویم، نام کلاس جدید را با نقطه به `className` اضافه کنید. `isHoliday` ظاهر روز و `isValid` امکان انتخاب آن را کنترل می‌کند. دکمهٔ «امروز» فقط `minDate` و `maxDate` را بررسی می‌کند؛ برای اعمال محدودیت سفارشی روی همهٔ راه‌های انتخاب، دکمه را با `showTodayBtn: false` پنهان کنید و مقدار فرم را هم بررسی کنید.
 
 ## Options
 
@@ -277,7 +277,7 @@ jalaliDatepicker.startWatch({
 | `time` | `false` | فعال بودن انتخاب زمان |
 | `hasSecond` | `true` | نمایش dropdown ثانیه در حالت زمان. با مقدار `"attr"` از `data-jdp-has-second` هر input خوانده می‌شود |
 | `initDate` | مقدار input یا امروز | تاریخ شروع نمایش تقویم، در محدودهٔ مجاز. مقدار آن می‌تواند object، `"today"` یا `"attr"` باشد. اگر ویژگی `data-jdp-init-date` موجود نباشد، در حالت `"attr"` از مقدار input یا امروز استفاده می‌شود. |
-| `initTime` | زمان فعلی سیستم | زمان اولیه نمایش داده‌شده |
+| `initTime` | زمان محلی با ثانیهٔ صفر | برای ورودی خالی، یک شیء `{ hour, minute, second }` بدهید. زمان معتبر داخل ورودی اولویت دارد. |
 | `minDate` | `undefined` | حداقل تاریخ مجاز. می‌تواند object، مقدار `"today"` یا `"attr"` باشد |
 | `maxDate` | `undefined` | حداکثر تاریخ مجاز. می‌تواند object، مقدار `"today"` یا `"attr"` باشد |
 | `minTime` | `undefined` | حداقل زمان مجاز. می‌تواند object یا `"attr"` باشد |
@@ -288,9 +288,9 @@ jalaliDatepicker.startWatch({
 | `zIndex` | `1000` | z-index datepicker |
 | `autoShow` | `true` | نمایش خودکار هنگام focus روی inputهای مطابق selector |
 | `autoHide` | `true` | بستن خودکار هنگام کلیک بیرون از datepicker و input |
-| `autoReadOnlyInput` | وابسته به موبایل بودن مرورگر | readonly شدن input هنگام نمایش datepicker |
-| `hideAfterChange` | `true` | بستن datepicker بعد از تغییر مقدار |
-| `hideAfterChangeWithTime` | `false` | بستن datepicker بعد از تغییر مقدار حتی وقتی time فعال است |
+| `autoReadOnlyInput` | وابسته به موبایل بودن مرورگر | با فعال بودن این گزینه، `readonly` پس از بسته شدن تقویم هم روی ورودی می‌ماند. |
+| `hideAfterChange` | `true` | بستن پس از انتخاب روز در حالت تکی، تکمیل بازه یا پاک کردن مقدار. در حالت چندتاریخی انتخاب روز تقویم را نمی‌بندد. |
+| `hideAfterChangeWithTime` | `false` | در حالت تکی با زمان، برای بسته شدن پس از تغییر، این گزینه و `hideAfterChange` باید هر دو فعال باشند. |
 | `changeMonthRotateYear` | `false` | چرخش سال هنگام رفتن از ماه ۱۲ به ۱ یا برعکس |
 | `showTodayBtn` | `true` | نمایش دکمه امروز |
 | `showEmptyBtn` | `true` | نمایش دکمه خالی/پاک کردن |
@@ -353,7 +353,7 @@ jalaliDatepicker.startWatch({
 
 ## Attributeهای input
 
-این attributeها روی هر input قابل استفاده‌اند:
+برای خواندن مقادیر از ویژگی‌های HTML، گزینهٔ متناظر را روی `"attr"` بگذارید. `data-jdp`، `data-jdp-only-date` و `data-jdp-only-time` با حضورشان روی عنصر عمل می‌کنند. دو ویژگی `only` را هم‌زمان نگذارید.
 
 | Attribute | توضیح |
 | --- | --- |
@@ -370,12 +370,22 @@ jalaliDatepicker.startWatch({
 | `data-jdp-target-value-input` | selector مربوط به input مقصد |
 | `data-jdp-target-value-type` | نوع مقدار مقصد، مثل `gregorian` |
 
-مثال با attributeهای هر input:
+ویژگی‌های تاریخ اولیه و محدودیت تاریخ یا زمان می‌توانند به ورودی دیگری ارجاع دهند. مثلاً برای محدود کردن پایان بازه به تاریخ شروع، هنگام بازشدن فیلد دوم مقدار `#start` خوانده می‌شود:
+
+```html
+<input id="start" data-jdp>
+<input data-jdp data-jdp-min-date="#start">
+<script>
+ jalaliDatepicker.startWatch({ minDate: "attr" });
+</script>
+```
+
+مثال با تنظیمات جداگانهٔ هر ورودی:
 
 ```html
 <input
  data-jdp
- data-jdp-init-date="1403/01/01"
+ data-jdp-init-date="1403/01/10"
  data-jdp-min-date="1403/01/10"
  data-jdp-max-date="1403/12/29"
  data-jdp-target-value-input="#gregorian-date"
@@ -412,6 +422,8 @@ document.querySelector("input[data-jdp]").addEventListener("jdp:change", functio
 
 ## فرمت مقدارها
 
+تقویم ارقام انگلیسی، فارسی و عربی را می‌خواند. ماه، روز و اجزای زمان باید دورقمی باشند. در بازهٔ ۱۳۰۰ تا ۱۵۰۰ همهٔ روزها با تقویم فارسی `Intl` تطبیق داده شده‌اند. در سال‌های دورتر، تبدیل تاریخ در بعضی مرزهای سال اختلاف دارد.
+
 فرمت پیش‌فرض تاریخ:
 
 ```text
@@ -436,6 +448,19 @@ document.querySelector("input[data-jdp]").addEventListener("jdp:change", functio
 13:05
 ```
 
+ساعت باید بین `00` و `23` و دقیقه و ثانیه بین `00` و `59` باشند. برای نمونه `23:59:59` معتبر است؛ `24:00:00`، `12:60:00` و `99:99:99` نامعتبرند. هنگام باز کردن تقویم، اگر زمان واردشده نامعتبر باشد، بخش تاریخ معتبر حفظ می‌شود و منوها از ساعت محلی با ثانیهٔ صفر و با رعایت حدود و گام‌ها شروع می‌شوند. متن ورودی تا انتخاب یا پاک کردن تغییر نمی‌کند. اگر کاربر مستقیماً تایپ می‌کند، پیش از ارسال فرم هم اعتبار مقدار را بررسی کنید.
+
+محدودیت‌های زمانی نامعتبر در ویژگی‌های HTML نادیده گرفته می‌شوند. نمونهٔ بازهٔ مجاز بدون ثانیه:
+
+```html
+<input data-jdp data-jdp-only-time data-jdp-min-time="09:00" data-jdp-max-time="17:30">
+<script>
+ jalaliDatepicker.startWatch({
+  hasSecond: false, minTime: "attr", maxTime: "attr", minuteIncrement: 15
+ });
+</script>
+```
+
 ## نمونه‌ها
 
 - [نمونه html-js](https://codesandbox.io/p/sandbox/jalalidatepicker-js-753tph)
@@ -448,10 +473,10 @@ document.querySelector("input[data-jdp]").addEventListener("jdp:change", functio
 
 ## توسعه و build
 
-نصب وابستگی‌ها:
+برای توسعه از Node.js 22.13 یا بالاتر در شاخهٔ ۲۲، یا Node.js 24 استفاده کنید:
 
 ```shell
-npm install
+npm ci
 ```
 
 اجرای محیط توسعه:
@@ -460,17 +485,22 @@ npm install
 npm run dev
 ```
 
-اجرای تست‌ها:
+تست سریع، حالت توسعه و گزارش پوشش (هر دستور مستقل است):
 
 ```shell
 npm test
+npm run test:watch
+npm run test:coverage
 ```
 
-بررسی lint:
+برای بررسی کامل، مرورگرها را یک بار پس از نصب یا تغییر نسخهٔ Playwright نصب کنید. دستور `verify` شامل lint، بررسی نوع، پوشش، ساخت و تست بستهٔ npm در سه مرورگر است:
 
 ```shell
-npm run lint
+npx playwright install --only-shell chromium firefox webkit
+npm run verify
 ```
+
+[راهنمای تست و رفع خطا](TESTING.md) · [گزارش ارزیابی](TEST-REPORT.md)
 
 ساخت خروجی production:
 

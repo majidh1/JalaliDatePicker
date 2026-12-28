@@ -339,7 +339,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     var datePattern = jdp.options.date ? "\\d{4}" + dateSeparator + "\\d{2}" + dateSeparator + "\\d{2}" : "";
     var timePattern = jdp.options.time ? "\\d{2}" + timeSeparator + "\\d{2}" + (jdp.options.hasSecond ? timeSeparator + "\\d{2}" : "") : "";
     var regex = new RegExp("^" + datePattern + (datePattern && timePattern ? betweenSeparator : "") + timePattern + "$");
-    return regex.test(normalizeDigits(str)) && (!jdp.options.date || isValidDateString(jdp, str));
+    return regex.test(normalizeDigits(str)) && (!jdp.options.date || isValidDateString(jdp, str)) && (!jdp.options.time || isValidTimeString(jdp, str));
   };
   var getDatePartsFromString = function getDatePartsFromString(jdp, str) {
     if (!jdp.options.date) return [];
@@ -354,7 +354,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     return normalizeDigits(str).split(sepOpt.time);
   };
   var isValidTimeParts = function isValidTimeParts(parts, hasSecond) {
-    return hasValidPartLengths(parts, hasSecond ? [2, 2, 2] : [2, 2]);
+    return hasValidPartLengths(parts, hasSecond ? [2, 2, 2] : [2, 2]) && Number(parts[0]) < 24 && Number(parts[1]) < 60 && (!hasSecond || Number(parts[2]) < 60);
   };
   var getValueObjectFromString = function getValueObjectFromString(jdp, str) {
     var date = getDatePartsFromString(jdp, str);
