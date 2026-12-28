@@ -71,6 +71,12 @@ describe("date navigation and selection limits", () => {
 		expect(input.value).toBe("08:00");
 	});
 
+	it("preserves a formatted initial time on a time-only input", async () => {
+		const input = await openPicker({ initTime: "13:23:36" }, "", { jdpOnlyTime: "" });
+		document.querySelector<HTMLElement>(".jdp-btn-today")?.click();
+		expect(input.value).toBe("13:23:36");
+	});
+
 	it("uses the allowed initial date when time is changed before picking a day", async () => {
 		const input = await openPicker({
 			time: true,

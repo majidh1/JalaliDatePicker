@@ -345,10 +345,10 @@ describe("min/max normalization", () => {
 			})
 		});
 
-		expect(isValidDate(jdp, 1403, 1, 9)).toBe(false);
-		expect(isValidDate(jdp, 1403, 1, 10)).toBe(true);
-		expect(isValidDate(jdp, 1403, 1, 20)).toBe(true);
-		expect(isValidDate(jdp, 1403, 1, 21)).toBe(false);
+		expect(isValidDate(jdp.options, { year: 1403, month: 1, day: 9 })).toBe(false);
+		expect(isValidDate(jdp.options, { year: 1403, month: 1, day: 10 })).toBe(true);
+		expect(isValidDate(jdp.options, { year: 1403, month: 1, day: 20 })).toBe(true);
+		expect(isValidDate(jdp.options, { year: 1403, month: 1, day: 21 })).toBe(false);
 	});
 
 	it("clamps times by min and max time", () => {

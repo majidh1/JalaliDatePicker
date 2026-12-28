@@ -106,7 +106,21 @@ jalaliDatepicker.updateOptions(options);
 | `hide()` | بستن datepicker فعلی |
 | `updateOptions(options)` | فقط گزینه‌های ارسالی را تغییر می‌دهد. گزینه‌هایی که روی `"attr"` تنظیم شده‌اند همچنان از هر input جداگانه خوانده می‌شوند، مگر اینکه صریحاً تغییرشان دهید. |
 
-تقویم بین همهٔ ورودی‌ها مشترک است. `startWatch` را یک بار اجرا کنید؛ ورودی‌های جدید هم هنگام فوکوس شناسایی می‌شوند. برای نمایش دستی، ابتدا `startWatch({ autoShow: false })` و سپس `show(input)` را فراخوانی کنید. برای دیدن تغییر تنظیمات نمایشی، تقویم را دوباره باز کنید. اگر در ۳۰۰ میلی‌ثانیهٔ اول `hide()` را فراخوانی کنید، ممکن است تقویم دوباره باز شود.
+تقویم بین همهٔ ورودی‌ها مشترک است. `startWatch` را یک بار اجرا کنید؛ ورودی‌های جدید هم هنگام فوکوس شناسایی می‌شوند. برای نمایش دستی، ابتدا `startWatch({ autoShow: false })` و سپس `show(input)` را فراخوانی کنید. `hide()` حتی بلافاصله پس از `show()` تقویم را می‌بندد.
+
+در ابتدای هر بار رسم تقویم، `minDate` و `maxDate` یک بار خوانده می‌شوند. اگر ویژگی ورودی یا مقدار فیلد مرجع تغییر کند، محدودیت تازه در رسم بعدی اعمال می‌شود. برای نمایش فوری تغییرات، `show(input)` را دوباره فراخوانی کنید.
+
+### استفاده در TypeScript
+
+بستهٔ npm شامل `dist/jalalidatepicker.d.ts` است. در کد مرورگر، با بارگذاری بسته، API روی `window` در دسترس است:
+
+```ts
+import "@majidh1/jalalidatepicker";
+import type { JalaliDatePickerOptions } from "@majidh1/jalalidatepicker";
+
+const options: JalaliDatePickerOptions = { minDate: "attr" };
+window.jalaliDatepicker.startWatch(options);
+```
 
 ## مثال‌ها
 
@@ -252,6 +266,8 @@ jalaliDatepicker.updateOptions(options);
 وقتی `mode` برابر `"attr"` باشد، هر input حالت انتخاب خودش را از `data-jdp-mode` می‌خواند. مقدارهای معتبر: `single`، `range` و `multiple`.
 
 ### سفارشی‌سازی روزها با `dayRendering`
+
+هر خانه یک کپی مستقل از `dayOptions` دریافت می‌کند. می‌توانید همان شیء را تغییر دهید یا فقط فیلدهای تغییرکرده را برگردانید.
 
 ```js
 jalaliDatepicker.startWatch({
@@ -512,6 +528,7 @@ npm run build
 
 ```text
 dist/jalalidatepicker.css
+dist/jalalidatepicker.d.ts
 dist/jalalidatepicker.js
 dist/jalalidatepicker.min.css
 dist/jalalidatepicker.min.js

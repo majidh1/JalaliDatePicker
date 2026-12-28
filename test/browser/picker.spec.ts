@@ -64,6 +64,48 @@ test("navigates through leap Esfand and closes only after the second endpoint", 
 	await expect(page.locator(picker)).toBeHidden();
 });
 
+test("refreshes linked date limits and per-cell callback data on reopen", async ({ page }) => {
+	await setup(page, { minDate: "attr", maxDate: "attr" });
+	const result = await page.locator("#field").evaluate((input: HTMLInputElement) => {
+		const lower = document.body.appendChild(document.createElement("input"));
+		lower.id = "lower";
+		lower.value = "1403/01/04";
+		input.dataset.jdpMinDate = "#lower";
+		input.dataset.jdpMaxDate = "1403/01/10";
+		const days: { day: number; month: number }[] = [];
+		const api = window.jalaliDatepicker;
+		api.updateOptions({
+			dayRendering(cell) {
+				days.push(cell);
+				if (cell.month === 1 && cell.day === 6) return { className: ".custom" };
+			}
+		});
+		api.show(input);
+		const first = days.find((cell) => cell.month === 1 && cell.day === 1);
+		const disabled = (n: number) => document.querySelectorAll(".jdp-day:not(.not-in-month)")[n - 1].classList.contains("disabled-day");
+		const before = [disabled(3), disabled(11)];
+		api.hide();
+		lower.value = "1403/01/02";
+		delete input.dataset.jdpMaxDate;
+		api.show(input);
+		return { before, after: [disabled(3), disabled(11)], first: first?.day };
+	});
+	expect(result).toEqual({ before: [true, true], after: [false, false], first: 1 });
+	await expect(page.locator(".jdp-day.custom")).toHaveText("6");
+});
+
+test("keeps the picker and touch overlay closed after an immediate hide", async ({ page }) => {
+	await page.setViewportSize({ width: 375, height: 667 });
+	await setup(page);
+	await page.locator("#field").evaluate((input: HTMLInputElement) => {
+		window.jalaliDatepicker.show(input);
+		window.jalaliDatepicker.hide();
+	});
+	await page.clock.fastForward(500);
+	await expect(page.locator(picker)).toBeHidden();
+	await expect(page.locator("jdp-overlay")).toBeHidden();
+});
+
 test("reopens after Escape and dismisses on outside click", async ({ page }) => {
 	await setup(page);
 	await open(page);

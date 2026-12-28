@@ -1,5 +1,9 @@
 ## Unreleased
 
+- Fixed the picker reopening when closed within 300 ms of `show()`.
+- Passed an independent object to `dayRendering` for each cell.
+- Read `minDate` and `maxDate` once per calendar render using the active input's settings.
+- Added `dist/jalalidatepicker.d.ts` to the npm package for TypeScript users of the global API.
 - Fixed hour, minute and second validation in time strings, date-time values and HTML time limits. Values such as `99:99:99` are now rejected.
 - Updated both guides with corrected `dayRendering` usage, linked input examples and invalid time handling.
 

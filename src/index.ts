@@ -1,9 +1,10 @@
 /* eslint-disable @typescript-eslint/no-use-before-define */
-import { DateObject, JalaliDatePicker, JalaliDatePickerOptions, TimeObject } from "./models/types";
+import { DateBounds, DateObject, JalaliDatePicker, JalaliDatePickerOptions, TimeObject } from "./models/types";
 import {
 	isValidValueString,
 	getValueObjectFromString,
 	getValueStringFromValueObject,
+	readDateBounds,
 	normalizeMinMaxDate,
 	normalizeMinMaxTime,
 	isValidDateString,
@@ -30,9 +31,11 @@ import {
 	STYLE_DISPLAY_HIDDEN,
 	STYLE_POSITION_FIXED
 } from "./constants";
-import draw from "./draw";
+import { render } from "./draw";
 import "./styles/index.scss";
 import { JalaliDatePickerInternalOptions } from "./models/internalOption.model";
+
+let openingTimer: ReturnType<typeof setTimeout> | undefined;
 
 const jalaliDatepicker: JalaliDatePicker = {
 	init(options: Partial<JalaliDatePickerOptions>) {
@@ -80,10 +83,7 @@ const jalaliDatepicker: JalaliDatePicker = {
 		return {};
 	},
 	get initDate() {
-		if (!this._initDate) {
-			this._initDate = normalizeMinMaxDate(this, getInitialDate(this));
-		}
-		return this._initDate;
+		return this._initDate || this.today;
 	},
 	get initTime() {
 		if (this._initTime) {
@@ -92,17 +92,24 @@ const jalaliDatepicker: JalaliDatePicker = {
 		this._initTime = normalizeMinMaxTime(this, getInitialTime(this));
 		return this._initTime;
 	},
-	_draw: draw,
+	_draw(this: JalaliDatePicker, bounds = readDateBounds(this)) {
+		if (this.options.date && !this._initDate) {
+			this._initDate = normalizeMinMaxDate(this, getInitialDate(this), undefined, bounds);
+		}
+		render(this, bounds);
+	},
 	show(input: HTMLInputElement) {
+		clearTimeout(openingTimer);
 		resetCurrentInputState(this);
 		this.input = input;
-		setSelectedDatesFromInput(this);
-		this._draw();
+		const bounds = readDateBounds(this);
+		setSelectedDatesFromInput(this, bounds);
+		this._draw(bounds);
 		setReadOnly(input, this.options);
 		this.isTransitioning = true;
 		setPickerVisibility(this, true);
-		setTimeout(() => {
-			setPickerVisibility(this, true);
+		openingTimer = setTimeout(() => {
+			openingTimer = undefined;
 			this.isShow = true;
 			this.isTransitioning = false;
 		}, 300);
@@ -111,6 +118,9 @@ const jalaliDatepicker: JalaliDatePicker = {
 		document.addEventListener(EVENT_KEYDOWN_STR, handleEscKey);
 	},
 	hide() {
+		clearTimeout(openingTimer);
+		openingTimer = undefined;
+		this.isTransitioning = false;
 		setPickerVisibility(this, false);
 		this.isShow = false;
 		removeScrollOnParent();
@@ -205,10 +215,9 @@ const jalaliDatepicker: JalaliDatePicker = {
 	},
 	monthChange(month: number) {
 		if (!this._initDate) return;
-		this._initDate = normalizeMinMaxDate(this, this._initDate, {
-			month
-		});
-		this._draw();
+		const bounds = readDateBounds(this);
+		this._initDate = normalizeMinMaxDate(this, this._initDate, { month }, bounds);
+		this._draw(bounds);
 	},
 	increaseYear() {
 		if (!this._initDate) return;
@@ -220,10 +229,9 @@ const jalaliDatepicker: JalaliDatePicker = {
 	},
 	yearChange(year: number) {
 		if (!this._initDate) return;
-		this._initDate = normalizeMinMaxDate(this, this._initDate, {
-			year
-		});
-		this._draw();
+		const bounds = readDateBounds(this);
+		this._initDate = normalizeMinMaxDate(this, this._initDate, { year }, bounds);
+		this._draw(bounds);
 	},
 	_dpContainer: undefined,
 	overlayElement: undefined,
@@ -275,9 +283,9 @@ function isDateValue(value: Partial<DateObject>): value is DateObject {
 	return typeof value.year === "number" && typeof value.month === "number" && typeof value.day === "number";
 }
 
-function setSelectedDatesFromInput(jdp: JalaliDatePicker) {
+function setSelectedDatesFromInput(jdp: JalaliDatePicker, bounds: DateBounds) {
 	if (!isMultiDateMode(jdp)) return;
-	jdp.selectedDates = getSelectedDatesFromString(jdp, jdp.input?.value || "");
+	jdp.selectedDates = getSelectedDatesFromString(jdp, jdp.input?.value || "", bounds);
 }
 
 function setDateSelectionValue(jdp: JalaliDatePicker, date: DateObject) {
@@ -430,7 +438,7 @@ function handleEscKey(event: KeyboardEvent) {
 	}
 }
 
-(window as any).jalaliDatepicker = {
+window.jalaliDatepicker = {
 	startWatch(options: Partial<JalaliDatePickerOptions> = {}) {
 		jalaliDatepicker.init(options);
 	},

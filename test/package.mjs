@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, cpSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 
 // Test the archive users install. Only remove the previous output of this script.
@@ -12,15 +12,24 @@ const result = execFileSync(process.execPath, [
 ], { encoding: "utf8" });
 const [pack] = JSON.parse(result);
 const files = pack.files.map(({ path }) => path);
-const assets = ["js", "min.js", "css", "min.css"].map((suffix) => `dist/jalalidatepicker.${suffix}`);
+const assets = ["js", "min.js", "css", "min.css", "d.ts"].map((suffix) => `dist/jalalidatepicker.${suffix}`);
 assert.deepEqual(files.sort(), ["README.md", "LICENSE", "package.json", ...assets].sort());
 execFileSync("tar", ["-xzf", join(dir, pack.filename), "-C", dir, "package/dist", "package/package.json"]);
 const manifest = JSON.parse(readFileSync(join(dir, "package/package.json"), "utf8"));
 assert.equal(manifest.name, "@majidh1/jalalidatepicker");
 assert.equal(manifest.main, "dist/jalalidatepicker.min.js");
+assert.equal(manifest.types, "dist/jalalidatepicker.d.ts");
 for (const path of assets) {
 	const bytes = readFileSync(join(dir, "package", path));
 	assert.ok(bytes.length > 0, `Empty ${path}`);
 	assert.ok(bytes.equals(readFileSync(path)), `Packed file and local build differ: ${path}`);
 }
-console.log(`Verified ${pack.filename}: ${files.length} files, ${pack.size} bytes`);
+// Resolve the types as an npm consumer, outside the library's tsconfig and test globals.
+cpSync(join(dir, "package"), join(dir, "node_modules", manifest.name), { recursive: true });
+const consumer = join(dir, "consumer.ts");
+copyFileSync("test/types/consumer.ts", consumer);
+execFileSync(process.execPath, [
+	"node_modules/typescript/bin/tsc", "--strict", "--noEmit", "--target", "es2020",
+	"--module", "esnext", "--moduleResolution", "bundler", consumer
+], { stdio: "inherit" });
+console.log(`Verified ${pack.filename}: ${files.length} files, ${pack.size} bytes, TypeScript consumer passed`);

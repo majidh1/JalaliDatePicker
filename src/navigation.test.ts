@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import type { DayOptions } from "./models/types";
 import { choose, element, findDay, openPicker } from "./test/picker";
 
 const year = ".jdp-year select";
@@ -6,6 +7,96 @@ const month = ".jdp-month select";
 const options = (selector: string) => Array.from(element<HTMLSelectElement>(selector).options, (option) => option.value);
 
 describe("calendar navigation", () => {
+	it("keeps a separate dayRendering object for every cell and uses the callback's edits", async () => {
+		const days: DayOptions[] = [];
+		const input = await openPicker({
+			dayRendering(day) {
+				days.push(day);
+				if (day.month === 1 && day.day === 2) {
+					day.className += ".custom";
+					return { ...day, isValid: false };
+				}
+				return day;
+			}
+		});
+		expect(new Set(days).size).toBe(document.querySelectorAll(".jdp-day").length);
+		const first = days.find((day) => day.month === 1 && day.day === 1);
+		expect(first).toMatchObject({ year: 1403, weekDay: 4 });
+		element(".jdp-day.custom.disabled-day").click();
+		expect(input.value).toBe("");
+		element(".jdp-months .jdp-icon-plus").click();
+		expect(first).toMatchObject({ year: 1403, month: 1, day: 1 });
+	});
+
+	it("isolates edits to the callback date from the next iteration", async () => {
+		const input = await openPicker({
+			dayRendering(day) {
+				if (day.year === 1403 && day.month === 1 && day.day === 7) {
+					day.day = 20;
+					day.className += ".moved";
+				}
+				return day;
+			}
+		});
+		expect(findDay(8, 1, 1403)).toBeDefined();
+		element(".moved").click();
+		expect(input.value).toBe("1403/01/20");
+	});
+
+	it.each(["single", "range", "multiple"] as const)("reads linked bounds once per %s render and refreshes on navigation and reopen", async (mode) => {
+		document.body.innerHTML = "<input id='lower' value='1403/01/04'><input id='upper' value='1403/02/20'>";
+		const lower = element<HTMLInputElement>("#lower");
+		const upper = element<HTMLInputElement>("#upper");
+		const min = vi.spyOn(lower, "value", "get");
+		const max = vi.spyOn(upper, "value", "get");
+		const value = mode === "single" ? "1403/01/06" : `1403/01/06${mode === "range" ? " - " : ", "}1403/01/12`;
+		const input = await openPicker({ mode, minDate: "attr", maxDate: "attr" }, value, { jdpMinDate: "#lower", jdpMaxDate: "#upper" });
+		const checkReads = () => {
+			expect(min).toHaveBeenCalledTimes(1);
+			expect(max).toHaveBeenCalledTimes(1);
+			min.mockClear();
+			max.mockClear();
+		};
+		checkReads();
+		expect(findDay(3, 1, 1403)?.classList.contains("disabled-day")).toBe(true);
+		expect(element(".jdp-btn-today").classList.contains("disabled-btn")).toBe(true);
+
+		upper.value = "1403/02/10";
+		choose(month, "2");
+		checkReads();
+		expect(findDay(11, 2, 1403)?.classList.contains("disabled-day")).toBe(true);
+
+		window.jalaliDatepicker.hide();
+		lower.value = "1403/01/01";
+		upper.value = "1403/01/08";
+		window.jalaliDatepicker.show(input);
+		checkReads();
+		expect(options(month)).toEqual(["1"]);
+		expect(element(".jdp-btn-today").classList.contains("disabled-btn")).toBe(false);
+		expect(findDay(12, 1, 1403)?.classList.contains("disabled-day")).toBe(true);
+		if (mode !== "single") expect(findDay(12, 1, 1403)?.classList.contains("selected")).toBe(false);
+	});
+
+	it("uses one consistent set of attributes throughout a draw and drops it before the next draw", async () => {
+		const input = await openPicker({
+			minDate: "attr", maxDate: "attr",
+			dayRendering(day, source) {
+				if (source && day.day === 1 && day.month === 1) {
+					source.dataset.jdpMinDate = "1403/01/05";
+					delete source.dataset.jdpMaxDate;
+				}
+				return day;
+			}
+		}, "", { jdpMinDate: "1403/01/01", jdpMaxDate: "1403/01/10" });
+		expect(findDay(3, 1, 1403)?.classList.contains("disabled-day")).toBe(false);
+		expect(findDay(11, 1, 1403)?.classList.contains("disabled-day")).toBe(true);
+		expect(element(".jdp-btn-today").classList.contains("disabled-btn")).toBe(false);
+		window.jalaliDatepicker.show(input);
+		expect(findDay(3, 1, 1403)?.classList.contains("disabled-day")).toBe(true);
+		expect(findDay(11, 1, 1403)?.classList.contains("disabled-day")).toBe(false);
+		expect(element(".jdp-btn-today").classList.contains("disabled-btn")).toBe(true);
+	});
+
 	it("keeps labels as text, renders custom arrows and stores numeric dates independently of Persian digits", async () => {
 		const input = await openPicker({
 			days: ["<b>شنبه</b>", "۱ش", "۲ش", "۳ش", "۴ش", "۵ش", "جمعه"],

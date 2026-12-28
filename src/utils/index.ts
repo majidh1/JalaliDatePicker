@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-use-before-define */
 import { isNotObjectOrIsEmptyObject, addLeadingZero, extend } from "./object";
 import { getDaysInMonth, toGregorian } from "./jalali";
-import { DateObject, JalaliDatePicker, TimeObject, ValueObject } from "../models/types";
+import { DateBounds, DateObject, JalaliDatePicker, TimeObject, ValueObject } from "../models/types";
 
 export const getDateNumber = (date: DateObject) => date.year * 10000 + date.month * 100 + date.day;
 
@@ -32,11 +32,14 @@ const getFallbackTime = (jdp: JalaliDatePicker): TimeObject => {
 	};
 };
 
-export const normalizeMinMaxDate = (jdp: JalaliDatePicker, dateObj?: DateObject | null, updateObj?: Partial<DateObject> | null) => {
+// Resolve linked fields once for this draw. Never keep their values on the picker.
+export const readDateBounds = (jdp: JalaliDatePicker): DateBounds =>
+	jdp.options.date ? { minDate: jdp.options.minDate, maxDate: jdp.options.maxDate } : {};
+
+export const normalizeMinMaxDate = (jdp: JalaliDatePicker, dateObj?: DateObject | null, updateObj?: Partial<DateObject> | null, bounds: DateBounds = jdp.options) => {
 	const fallbackDate = jdp._initDate || jdp.today;
 	const _dateObj = { ...fallbackDate, ...dateObj, ...updateObj };
-	const maxDate = jdp.options.maxDate;
-	const minDate = jdp.options.minDate;
+	const { minDate, maxDate } = bounds;
 	const year = isValidYear(_dateObj.year) ? _dateObj.year : fallbackDate.year;
 	const month = isValidMonth(_dateObj.month) ? _dateObj.month : fallbackDate.month;
 	let day = !isNaN(_dateObj.day) && _dateObj.day >= 1 ? _dateObj.day : fallbackDate.day;
@@ -90,24 +93,20 @@ export const normalizeMinMaxTime = (jdp: JalaliDatePicker, timeObj?: TimeObject 
 	return { hour: time.hour, minute: time.minute, second: normalize("second") };
 };
 
-export const getValidYears = (jdp: JalaliDatePicker) => {
+export const getValidYears = (initYear: number, bounds: DateBounds) => {
 	function rnd(val: number) {
 		return Math.round(val / 100) * 100;
 	}
 
-	const initYear = jdp.initDate.year;
-	const min = jdp.options.minDate?.year || rnd(initYear - 200);
-	const max = jdp.options.maxDate?.year || rnd(initYear + 200);
+	const min = bounds.minDate?.year || rnd(initYear - 200);
+	const max = bounds.maxDate?.year || rnd(initYear + 200);
 	return {
 		min,
 		max
 	};
 };
 
-export const getValidMonths = (jdp: JalaliDatePicker) => {
-	const initYear = jdp.initDate.year;
-	const minDate = jdp.options.minDate;
-	const maxDate = jdp.options.maxDate;
+export const getValidMonths = (initYear: number, { minDate, maxDate }: DateBounds) => {
 	const months = [];
 	let start = 1;
 	let finish = 12;
@@ -129,16 +128,10 @@ export const getValidMonths = (jdp: JalaliDatePicker) => {
 	return months;
 };
 
-export const isValidDate = (jdp: JalaliDatePicker, year: number, month: number, day: number) => {
-	const date = getDateNumber({
-		year,
-		month,
-		day
-	});
+export const isValidDate = ({ minDate, maxDate }: DateBounds, value: DateObject) => {
+	const date = getDateNumber(value);
 	let maxDateNumber = date;
 	let minDateNumber = date;
-	const maxDate = jdp.options.maxDate;
-	const minDate = jdp.options.minDate;
 
 	if (!isNotObjectOrIsEmptyObject(minDate)) {
 		minDateNumber = getDateNumber(minDate);
@@ -149,8 +142,6 @@ export const isValidDate = (jdp: JalaliDatePicker, year: number, month: number, 
 
 	return date <= maxDateNumber && date >= minDateNumber;
 };
-
-export const isValidDateToday = (jdp: JalaliDatePicker) => isValidDate(jdp, jdp.today.year, jdp.today.month, jdp.today.day);
 
 export const isValidValueString = (jdp: JalaliDatePicker, str: string) => {
 	if (!str) {
@@ -248,7 +239,7 @@ export const getDateSelectionValueString = (jdp: JalaliDatePicker, selectedDates
 	return dates.map((date) => getDateOnlyValueStringWithSep(jdp, date, forTarget)).join(separator);
 };
 
-export const getSelectedDatesFromString = (jdp: JalaliDatePicker, value: string): DateObject[] => {
+export const getSelectedDatesFromString = (jdp: JalaliDatePicker, value: string, bounds: DateBounds = readDateBounds(jdp)): DateObject[] => {
 	const mode = jdp.options.mode || "single";
 	if (!value || mode === "single") return [];
 	const separator = mode === "range" ? jdp.options.rangeSeparator : jdp.options.multipleSeparator;
@@ -259,7 +250,7 @@ export const getSelectedDatesFromString = (jdp: JalaliDatePicker, value: string)
 		const dateValue = dateParts[i].trim();
 		if (dateValue.length !== getDateStringLength(jdp)) continue;
 		const date = parseDate(jdp, dateValue);
-		if (date && isValidDate(jdp, date.year, date.month, date.day)) selectedDates.push(date);
+		if (date && isValidDate(bounds, date)) selectedDates.push(date);
 	}
 
 	return mode === "range" ? sortDates(selectedDates).slice(0, 2) : selectedDates;

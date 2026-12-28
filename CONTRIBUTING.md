@@ -66,6 +66,7 @@ git diff --exit-code -- dist
 
 ```text
 dist/jalalidatepicker.css
+dist/jalalidatepicker.d.ts
 dist/jalalidatepicker.js
 dist/jalalidatepicker.min.css
 dist/jalalidatepicker.min.js

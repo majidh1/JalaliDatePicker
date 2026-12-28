@@ -18,7 +18,7 @@ import {
 	TIME_ATTR_OPTION_NAMES,
 	TODAY_DATE_OPTION_NAMES
 } from "../constants";
-import { DateObject, JalaliDatePickerOptions, TimeObject, SeparatorChars, JalaliDatePicker, ValueObject, DayOptions } from "./types";
+import { DateObject, JalaliDatePickerOptions, TimeObject, SeparatorChars, JalaliDatePicker, ValueObject } from "./types";
 import { getValueObjectFromString, isValidDateString, isValidTimeParts, isValidTimeString, normalizeDigits } from "../utils";
 import { jalaliToday } from "../utils/jalali";
 import { clone, isString, isFunction } from "../utils/object";
@@ -173,13 +173,13 @@ export class JalaliDatePickerInternalOptions implements JalaliDatePickerOptions 
 	showEmptyBtn: boolean;
 	showCloseBtn: boolean;
 	showSelectTimeBtnAlways: boolean;
-	dayRendering?: (day: DayOptions, input: HTMLInputElement | null) => DayOptions;
+	dayRendering?: JalaliDatePickerOptions["dayRendering"];
 	minDate?: DateObject;
 	maxDate?: DateObject;
 	initDate?: DateObject;
 	minTime?: TimeObject;
 	maxTime?: TimeObject;
-	initTime?: TimeObject;
+	initTime?: TimeObject | string;
 	date: boolean;
 	time: boolean;
 	today: DateObject;

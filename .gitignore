@@ -4,7 +4,8 @@ logs
 *-debug.log*
 
 node_modules
-dist
+/dist/*
+!/dist/jalalidatepicker.d.ts
 dist-ssr
 coverage
 playwright-report

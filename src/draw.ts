@@ -1,17 +1,17 @@
-import { JalaliDatePicker } from "./models/types";
+import { DateBounds, JalaliDatePicker } from "./models/types";
 import { EVENT_CLICK_STR, FOOTER_ELEMENT_QUERY, TODAY_BUTTON_ELEMENT_QUERY, EMPTY_BUTTON_ELEMENT_QUERY, CLOSE_BUTTON_ELEMENT_QUERY } from "./constants";
 
-import { isMultiDateMode, isValidDateToday } from "./utils";
+import { isMultiDateMode, isValidDate } from "./utils";
 
 import { createElement, setInnerHTML } from "./utils/dom";
 
 import { renderTimePicker } from "./timePickerDraw";
 import { renderDatePicker } from "./datePickerDraw";
 
-const renderFooter = (jdp: JalaliDatePicker) => {
+const renderFooter = (jdp: JalaliDatePicker, bounds: DateBounds) => {
 	const footerContainer = createElement(FOOTER_ELEMENT_QUERY, jdp.dpContainer, undefined, undefined, undefined);
 	if (jdp.options.showTodayBtn && jdp.options.date) {
-		const isActiveToday = isValidDateToday(jdp);
+		const isActiveToday = isValidDate(bounds, jdp.today);
 		createElement(
 			TODAY_BUTTON_ELEMENT_QUERY + (isActiveToday ? "" : ".disabled-btn"),
 			footerContainer,
@@ -59,17 +59,13 @@ const renderFooter = (jdp: JalaliDatePicker) => {
 		);
 	}
 };
-export const render = (jdp: JalaliDatePicker) => {
+export const render = (jdp: JalaliDatePicker, bounds: DateBounds) => {
 	setInnerHTML(jdp.dpContainer, "");
 	if (jdp.options.date) {
-		renderDatePicker(jdp);
+		renderDatePicker(jdp, bounds);
 	}
 	if (jdp.options.time && !isMultiDateMode(jdp)) {
 		renderTimePicker(jdp);
 	}
-	renderFooter(jdp);
+	renderFooter(jdp, bounds);
 };
-
-export default function (this: JalaliDatePicker) {
-	render(this);
-}

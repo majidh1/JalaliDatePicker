@@ -104,7 +104,21 @@ jalaliDatepicker.updateOptions(options);
 | `hide()` | Hides the current datepicker |
 | `updateOptions(options)` | Updates only the supplied options. Settings configured as `"attr"` continue to be read from each input unless explicitly changed. |
 
-All inputs share one picker. Call `startWatch` once. Inputs added later are detected on focus. To open it manually, call `startWatch({ autoShow: false })` first, then `show(input)`. Reopen the picker to see updated display options. Calling `hide()` during the first 300 ms of opening can cause the picker to reopen.
+All inputs share one picker. Call `startWatch` once. Inputs added later are detected on focus. To open it manually, call `startWatch({ autoShow: false })` first, then `show(input)`. `hide()` closes the picker even immediately after `show()`.
+
+The picker reads `minDate` and `maxDate` once at the start of each calendar render. Changes to input attributes or linked field values take effect on the next render. Call `show(input)` again to refresh immediately.
+
+### TypeScript
+
+The npm package includes `dist/jalalidatepicker.d.ts`. Import the package in browser code to access the API on `window`:
+
+```ts
+import "@majidh1/jalalidatepicker";
+import type { JalaliDatePickerOptions } from "@majidh1/jalalidatepicker";
+
+const options: JalaliDatePickerOptions = { minDate: "attr" };
+window.jalaliDatepicker.startWatch(options);
+```
 
 ## Examples
 
@@ -250,6 +264,8 @@ Both modes accept Persian, Arabic-Indic and ASCII digits. When reading an existi
 When `mode` is `"attr"`, each input reads its mode from `data-jdp-mode`. Valid values are `single`, `range`, and `multiple`.
 
 ### Customize Day Rendering
+
+Each cell gets its own copy of `dayOptions`. You can edit that object directly or return just the fields to override.
 
 ```js
 jalaliDatepicker.startWatch({
@@ -510,6 +526,7 @@ Generated files:
 
 ```text
 dist/jalalidatepicker.css
+dist/jalalidatepicker.d.ts
 dist/jalalidatepicker.js
 dist/jalalidatepicker.min.css
 dist/jalalidatepicker.min.js

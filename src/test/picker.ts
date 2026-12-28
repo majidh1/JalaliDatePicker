@@ -1,17 +1,6 @@
 import { beforeEach, vi } from "vitest";
 import type { DateObject, JalaliDatePickerOptions } from "../models/types";
 
-declare global {
-	interface Window {
-		jalaliDatepicker: {
-			startWatch(options?: Partial<JalaliDatePickerOptions>): void;
-			show(input: HTMLInputElement): void;
-			hide(): void;
-			updateOptions(options: Partial<JalaliDatePickerOptions>): void;
-		};
-	}
-}
-
 // Each import creates a singleton. Keep timers and global listeners local to its test.
 beforeEach(() => {
 	vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });

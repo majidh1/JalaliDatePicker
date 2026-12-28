@@ -1,10 +1,38 @@
 import { describe, expect, it, vi } from "vitest";
-import { element, loadDatepicker, openPicker } from "./test/picker";
+import { element, findDay, loadDatepicker, openPicker } from "./test/picker";
 
 const picker = () => element("jdp-container");
 const finishOpening = () => vi.advanceTimersByTime(300);
 
 describe("public API lifecycle", () => {
+	it("stays closed when hide runs just before the opening transition ends", async () => {
+		const input = await openPicker();
+		vi.advanceTimersByTime(299);
+		window.jalaliDatepicker.hide();
+		finishOpening();
+		expect(picker().style.display).toBe("none");
+		expect(element("jdp-overlay").style.display).toBe("none");
+
+		window.jalaliDatepicker.show(input);
+		findDay(5, 1, 1403)?.click();
+		finishOpening();
+		expect(input.value).toBe("1403/01/05");
+		expect(picker().style.visibility).toBe("hidden");
+	});
+
+	it("does not let a previous opening finish the next input's transition", async () => {
+		await openPicker();
+		vi.advanceTimersByTime(200);
+		const second = document.body.appendChild(document.createElement("input"));
+		window.jalaliDatepicker.show(second);
+		vi.advanceTimersByTime(100);
+		document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+		expect(picker().style.display).toBe("block");
+		vi.advanceTimersByTime(200);
+		document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+		expect(picker().style.display).toBe("none");
+	});
+
 	it("listens once to dynamically inserted matching inputs after repeated startWatch calls", async () => {
 		const jdp = await loadDatepicker();
 		const render = vi.fn((day) => day);
