@@ -495,7 +495,7 @@ Invalid time limits in HTML attributes are ignored. Example of a time window wit
 
 ## Development
 
-Use Node.js 22 (22.13+) or 24 for development:
+Use Node.js 22 (22.18+) or 24 for development. The browser library does not require Node.js:
 
 ```shell
 npm ci
@@ -515,7 +515,7 @@ npm run test:watch
 npm run test:coverage
 ```
 
-Install the browsers once per Playwright version. The full check runs lint, type checking, coverage, a production build and browser tests against the npm archive:
+Install the browsers once per Playwright version. The full check runs lint, type checking, release policy tests, coverage, a production build and browser tests against the npm archive:
 
 ```shell
 npx playwright install --only-shell chromium firefox webkit

@@ -18,12 +18,14 @@ jobs:
     env:
       TZ: UTC
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm test
 
   verify:
@@ -32,20 +34,33 @@ jobs:
     timeout-minutes: 20
     env:
       TZ: Asia/Tehran
+    outputs:
+      plan: ${{ steps.release.outputs.plan }}
+      version: ${{ steps.release.outputs.version }}
+      digest: ${{ steps.release.outputs.digest }}
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
+      - run: npm audit --audit-level=high
       - run: npx playwright install --with-deps --only-shell chromium firefox webkit
       - run: npm run verify
       - name: Check committed build output
         run: git diff --exit-code -- dist
+      - name: Rehearse publishing without credentials or network access
+        run: npm publish tmp/packed-jdp/*.tgz --ignore-scripts --access public --dry-run --offline
+      - name: Check release version against npm
+        id: release
+        if: github.repository == 'majidh1/JalaliDatePicker' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: node .github/release.mjs plan
       - name: Save coverage, browser report and failure traces
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-reports
           path: |
@@ -55,16 +70,90 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
       - name: Save tested package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: npm-package
-          path: tmp/packed-jdp/*.tgz
+          path: |
+            tmp/packed-jdp/*.tgz
+            tmp/packed-jdp/notes.md
           retention-days: 7
           if-no-files-found: error
 
-  publish:
+  approve-major:
+    name: Approve npm major ${{ needs.verify.outputs.version }}
     needs: [unit, verify]
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    uses: ./.github/workflows/publish_npm.yaml
-    secrets:
-      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+    if: needs.verify.outputs.plan == 'major'
+    environment: npm-major
+    permissions: {}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo "Major release approved for $GITHUB_SHA"
+
+  publish:
+    needs: [unit, verify, approve-major]
+    if: >-
+      !cancelled() && github.repository == 'majidh1/JalaliDatePicker' &&
+      github.ref == 'refs/heads/main' && github.event_name != 'pull_request' &&
+      needs.unit.result == 'success' && needs.verify.result == 'success' &&
+      (needs.verify.outputs.plan == 'regular' ||
+      (needs.verify.outputs.plan == 'major' && needs.approve-major.result == 'success'))
+    environment: npm
+    concurrency:
+      group: npm-publish
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-package
+          path: tmp/packed-jdp
+      - name: Reject stale commits and existing tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          tags=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v$VERSION" --jq '.[].ref')
+          if grep -Fxq "refs/tags/v$VERSION" <<< "$tags"; then
+            echo "::error::Tag v$VERSION already exists"
+            exit 1
+          fi
+      - name: Publish the verified archive via npm Trusted Publishing
+        env:
+          RELEASE_VERSION: ${{ needs.verify.outputs.version }}
+          APPROVED_PLAN: ${{ needs.verify.outputs.plan }}
+          TESTED_DIGEST: ${{ needs.verify.outputs.digest }}
+        run: node .github/release.mjs publish
+
+  github-release:
+    needs: [verify, publish]
+    if: "!cancelled() && needs.publish.result == 'success'"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-package
+      - name: Tag the tested commit and publish both release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          gh release create "v$VERSION" --target "$GITHUB_SHA" \
+            --title "JalaliDatePicker $VERSION" --notes-file notes.md

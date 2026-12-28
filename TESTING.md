@@ -6,7 +6,7 @@
 
 ## راه‌اندازی
 
-از Node.js نسخهٔ ۲۴ یا ۲۲ (حداقل ۲۲٫۱۳)، npm و `tar` استفاده کنید. `npm ci` نسخه‌های قفل‌شده را نصب می‌کند. فایل `.npmrc` از ذخیره شدن نشانی registry محلی در lockfile جلوگیری می‌کند؛ نسخه‌ها و `integrity` همچنان ثبت می‌شوند.
+از Node.js نسخهٔ ۲۴ یا ۲۲ (حداقل ۲۲٫۱۸)، npm و `tar` استفاده کنید. `npm ci` نسخه‌های قفل‌شده را نصب می‌کند. فایل `.npmrc` از ذخیره شدن نشانی registry محلی در lockfile جلوگیری می‌کند؛ نسخه‌ها و `integrity` همچنان ثبت می‌شوند.
 
 ```shell
 npm ci
@@ -48,6 +48,7 @@ npm run verify
 | `npm test -- -t "midnight"` | فیلتر نام سناریو |
 | `npm test -- --sequence.shuffle --sequence.seed=1420` | بررسی وابستگی به ترتیب اجرا با ترتیب قابل تکرار |
 | `npm run test:coverage` | اجرای کامل Vitest با پوشش V8 و کنترل حداقل‌ها |
+| `npm run test:release` | بررسی قواعد نسخه، رد انتشار قدیمی‌تر و تولید متن دوزبانهٔ GitHub Release بدون دسترسی به npm |
 | `npm run lint` و `npm run typecheck` | بررسی ESLint و TypeScript شامل تست‌ها و تنظیمات |
 | `npm run build` | فقط ساخت خروجی کتابخانه |
 | `npm run test:package` | ساخت و کنترل آرشیو در `tmp/packed-jdp/` |
@@ -57,7 +58,7 @@ npm run verify
 
 در ویندوز برای اجرای پروژهٔ Chromium با Edge نصب‌شده می‌توانید متغیر محیطی `PLAYWRIGHT_CHROMIUM_CHANNEL` را در همان ترمینال به `msedge` تغییر دهید.
 
-گزارش پوشش را در `coverage/index.html` باز کنید و روی فایل و سپس خط یا شرط ناقص بروید. `coverage/lcov.info` و `coverage/coverage-summary.json` برای ابزارهای خودکار هستند. حداقل‌ها در [vitest.config.ts](vitest.config.ts) روی **کل کد اجرایی TypeScript** اعمال می‌شوند:
+گزارش پوشش را در `coverage/index.html` باز کنید و روی فایل و سپس خط یا شرط ناقص بروید. `coverage/lcov.info` و `coverage/coverage-summary.json` برای ابزارهای خودکار هستند. حداقل‌ها در [vitest.config.mts](vitest.config.mts) روی **کل کد اجرایی TypeScript** اعمال می‌شوند:
 
 | خطوط | دستورها | تابع‌ها | شاخه‌های شرطی |
 |---:|---:|---:|---:|
@@ -79,7 +80,8 @@ npm run verify
 
 - [CI](.github/workflows/ci.yml) با push یا PR به `version2` و `main`، و به‌صورت دستی اجرا می‌شود. یک کار تست‌ها را روی Node 22 در UTC اجرا می‌کند. کار دیگر روی Node 24 در `Asia/Tehran` با نصب تمیز، `verify` و کنترل اختلاف `dist` اجرا می‌شود.
 - گزارش‌های موجود حتی هنگام خطا تا ۱۴ روز در `test-reports` و بستهٔ موفق تا ۷ روز در `npm-package` نگهداری می‌شوند. برای الزام قبولی پیش از merge باید هر دو بررسی در قوانین شاخهٔ GitHub الزامی شوند.
-- [انتشار](.github/workflows/publish_npm.yaml) تنها پس از قبولی هر دو کار، در push یا اجرای دستی CI روی `main` و برای نسخه‌ای که در فهرست npm نیست، انجام می‌شود. این مرحله از `NPM_TOKEN` و همان آرشیو تست‌شده استفاده می‌کند. شکست استعلام npm مانع انتشار است. workflow فایل‌های مخزن را تغییر نمی‌دهد.
+- CI نصب را با `--ignore-scripts` انجام می‌دهد. خطای `npm audit --audit-level=high` جلوی انتشار را می‌گیرد. شبیه‌سازی `npm publish --dry-run --offline` روی آرشیو انجام می‌شود و به مجوز انتشار نیاز ندارد.
+- [قواعد انتشار](.github/release.mjs) فقط روی `main` برای نسخهٔ پایدار جدید اعمال می‌شوند. نسخهٔ Major به تأیید `npm-major` نیاز دارد. قبل از انتشار، هش آرشیو، وضعیت npm و آخرین کامیت `main` دوباره بررسی می‌شود. پس از انتشار موفق، GitHub روی همان کامیت تگ و Release می‌سازد. [تنظیمات و راهنمای بازیابی](CONTRIBUTING.md#نسخهدهی-و-انتشار)
 - `npm publish` از ریشهٔ مخزن نیز از طریق `prepublishOnly` بررسی کامل را اجرا می‌کند. برای انتشار رسمی از مسیر CI استفاده کنید تا هر دو محیط و برابری `dist` کنترل شوند.
 
 </div>

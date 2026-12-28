@@ -497,7 +497,7 @@ document.querySelector("input[data-jdp]").addEventListener("jdp:change", functio
 
 ## توسعه و build
 
-برای توسعه از Node.js 22.13 یا بالاتر در شاخهٔ ۲۲، یا Node.js 24 استفاده کنید:
+برای توسعه از Node.js 22.18 یا بالاتر در شاخهٔ ۲۲، یا Node.js 24 استفاده کنید. اجرای تقویم در مرورگر به Node.js نیاز ندارد:
 
 ```shell
 npm ci
@@ -517,7 +517,7 @@ npm run test:watch
 npm run test:coverage
 ```
 
-برای بررسی کامل، مرورگرها را یک بار پس از نصب یا تغییر نسخهٔ Playwright نصب کنید. دستور `verify` شامل lint، بررسی نوع، پوشش، ساخت و تست بستهٔ npm در سه مرورگر است:
+برای بررسی کامل، مرورگرها را یک بار پس از نصب یا تغییر نسخهٔ Playwright نصب کنید. دستور `verify` شامل lint، بررسی نوع، تست قواعد انتشار، پوشش، ساخت و تست بستهٔ npm در سه مرورگر است:
 
 ```shell
 npx playwright install --only-shell chromium firefox webkit
