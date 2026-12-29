@@ -48,7 +48,7 @@
     "dev": "vite --config vite.config.dev.mjs",
     "build:unminified": "tsc && vite build --config vite.config.mjs --mode unminified",
     "build:minified": "tsc && vite build --config vite.config.mjs --mode minified",
-    "convert-dist-es5": "babel dist/jalalidatepicker.js --out-file dist/jalalidatepicker.js && terser dist/jalalidatepicker.js -o dist/jalalidatepicker.min.js --compress --mangle",
+    "convert-dist-es5": "babel dist/jalalidatepicker.js --out-file dist/jalalidatepicker.js && terser dist/jalalidatepicker.js -o dist/jalalidatepicker.min.js --compress passes=2,inline=2 --mangle",
     "build:types": "tsc src/jalalidatepicker.ts --declaration --emitDeclarationOnly --outDir dist --skipLibCheck --newLine lf",
     "build": "npm run build:unminified && npm run build:minified && npm run convert-dist-es5 && npm run build:types",
     "preview": "vite preview --config vite.config.dev.mjs"
