@@ -29,7 +29,8 @@
 ### Testing and publishing
 
 - Added Vitest coverage checks, npm package tests in Chromium, Firefox and WebKit, a TypeScript consumer check and a [testing guide](TESTING.md).
-- Upgraded the build to Vite 8.4.6. Minified CSS preserves the mobile max-width query and `vh` fallbacks for older browsers. Development requires Node.js 22.18+ on the 22.x line or Node.js 24.
+- Upgraded the build to Vite 8.4.6. Minified CSS preserves the mobile max-width query and `vh` fallbacks for older browsers.
+- Upgraded to Babel 8, replaced `loose` with `assumptions` and removed the deprecated `glob@7` and `inflight` dependencies. Development requires Node.js 22.18+ on the 22.x line or Node.js 24.11+.
 - CI runs a clean install, dependency audit and publishing rehearsal. Publishing from `main` uses OIDC after `unit` and `verify` pass, with manual approval for major releases. CI rechecks the tested archive’s digest before publishing, then creates the tag and bilingual GitHub Release.
 
 ## V1.0.0

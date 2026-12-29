@@ -497,7 +497,7 @@ Invalid time limits in HTML attributes are ignored. Example of a time window wit
 
 ## Development
 
-Use Node.js 22 (22.18+) or 24 for development. The browser library does not require Node.js:
+For development with Babel 8, use Node.js 22.18+ on the 22.x line or Node.js 24.11+. The browser library does not require Node.js:
 
 ```shell
 npm ci

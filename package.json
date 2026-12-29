@@ -54,9 +54,9 @@
     "preview": "vite preview --config vite.config.dev.mjs"
   },
   "devDependencies": {
-    "@babel/cli": "7.29.20",
-    "@babel/core": "7.29.21",
-    "@babel/preset-env": "7.29.20",
+    "@babel/cli": "8.1.8",
+    "@babel/core": "8.1.9",
+    "@babel/preset-env": "8.1.5",
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.66.1",
     "@stylistic/eslint-plugin": "6.1.1",

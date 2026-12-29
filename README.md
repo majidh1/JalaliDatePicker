@@ -499,7 +499,7 @@ document.querySelector("input[data-jdp]").addEventListener("jdp:change", functio
 
 ## توسعه و build
 
-برای توسعه از Node.js 22.18 یا بالاتر در شاخهٔ ۲۲، یا Node.js 24 استفاده کنید. اجرای تقویم در مرورگر به Node.js نیاز ندارد:
+برای توسعه با Babel 8 از Node.js 22.18 به بالا در شاخهٔ ۲۲ یا Node.js 24.11 به بالا استفاده کنید. اجرای تقویم در مرورگر به Node.js نیاز ندارد:
 
 ```shell
 npm ci
