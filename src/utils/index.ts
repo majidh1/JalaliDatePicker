@@ -284,16 +284,16 @@ export const isValidTimeString = (jdp: JalaliDatePicker, str: string) => {
 	return isValidTimeParts(getTimePartsFromString(jdp, str), jdp.options.hasSecond);
 };
 
-export const getConvertedValue = (jdp: JalaliDatePicker) => {
+export const getConvertedValue = (jdp: JalaliDatePicker, selection?: DateObject[]) => {
 	const value = jdp.input?.value;
 	if (!value) {
 		return "";
 	}
 	if (jdp.options.targetValueType) {
 		if (isMultiDateMode(jdp)) {
-			const selectedDates = getSelectedDatesFromString(jdp, value);
 			if (jdp.options.targetValueType === "gregorian") {
-				const gregorianDates = selectedDates.map((date) => extend(date, toGregorian(date.year, date.month, date.day)));
+				const selectedDates = selection ?? getSelectedDatesFromString(jdp, value);
+				const gregorianDates = selectedDates.map((date) => toGregorian(date.year, date.month, date.day));
 				return getDateSelectionValueString(jdp, gregorianDates, true);
 			}
 			return value;

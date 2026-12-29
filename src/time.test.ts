@@ -7,6 +7,18 @@ const hours = ".jdp-time:last-child select";
 const displayed = () => Array.from(document.querySelectorAll<HTMLSelectElement>(".jdp-time select"), (select) => select.value).reverse().join(":");
 
 describe("time controls and synchronized outputs", () => {
+	it("lets users confirm the displayed time again after clearing without closing", async () => {
+		const input = await openPicker({ date: false, time: true, hideAfterChange: false }, "12:17:30");
+		expect(document.querySelector(".jdp-btn-today")).toBeNull();
+		element(".jdp-btn-empty").click();
+		expect(input.value).toBe("");
+		expect(element("jdp-container").style.display).toBe("block");
+		const time = displayed();
+		element(".jdp-btn-today").click();
+		expect(input.value).toBe(time);
+		expect(element("jdp-container").style.display).toBe("none");
+	});
+
 	it("uses initTime for a date without a time and preserves an explicit midnight", async () => {
 		const initTime = { hour: 9, minute: 15, second: 30 };
 		const input = await openPicker({ time: true, initTime }, "1403/01/01");

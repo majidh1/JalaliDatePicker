@@ -18,7 +18,10 @@
 - Editing the time preserves the selected date within bounds. Minute and second limits follow the selected hour and minute. Nonpositive or fractional steps fall back to `1`.
 - Fixed parsing of Persian and Arabic digits, leap days in Esfand and dates in range and multiple selections. Input values are still written with ASCII digits.
 - Partial `updateOptions` calls preserve `"attr"` and `"today"` bindings. Date-only and time-only settings stay local to each input.
-- `dayRendering` receives an independent object per cell. `minDate` and `maxDate` are read once per render for the active input. Changes to linked fields apply on the next render.
+- `dayRendering` receives an independent object per cell. `minDate` and `maxDate` are read once per render for the active input. When saving a `range` or `multiple` selection, both Jalali and Gregorian values use the same dates within the current bounds.
+- Opening the picker or pressing Today after midnight uses the new local date. An explicit `today` stays fixed.
+- Moving focus in a change handler keeps the next picker open. Clearing a time-only field with `hideAfterChange: false` restores the Select button.
+- Disabled month and year arrows ignore clicks. On short screens, the panel adjusts its position as months change and scrolls internally when necessary.
 - Calling `startWatch` in `<head>` applies options immediately and defers listener registration until the body exists. [#173](https://github.com/majidh1/JalaliDatePicker/pull/173)
 - Closing the picker or switching inputs within 300 ms cancels the previous opening timer.
 - Fixed modal dropdown focus, positioning with CSS `translate` and mobile overlay dimensions. The picker is reused without `Node.isConnected` and modal detection works without `Element.closest`.

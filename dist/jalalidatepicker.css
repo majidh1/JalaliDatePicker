@@ -30,13 +30,16 @@ jdp-container {
   position: absolute;
   max-width: calc(var(--jdp-day-size) + var(--jdp-day-size) + var(--jdp-day-size) + var(--jdp-day-size) + var(--jdp-day-size) + var(--jdp-day-size) + var(--jdp-day-size) + 0.6rem);
   min-width: calc(var(--jdp-day-size) + var(--jdp-day-size) + var(--jdp-day-size) + var(--jdp-day-size) + var(--jdp-day-size) + var(--jdp-day-size) + var(--jdp-day-size) + 0.6rem);
+  max-height: 100vh;
+  max-height: 100dvh;
   background: var(--jdp-color-0);
   display: none;
   direction: rtl;
   padding: 0.5rem 0;
   box-shadow: 1px 0 0 var(--jdp-color-2), -1px 0 0 var(--jdp-color-2), 0 1px 0 var(--jdp-color-2), 0 -1px 0 var(--jdp-color-2), 0 3px 13px var(--jdp-color-2);
   border-radius: 4px;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;

@@ -7,6 +7,42 @@ const month = ".jdp-month select";
 const options = (selector: string) => Array.from(element<HTMLSelectElement>(selector).options, (option) => option.value);
 
 describe("calendar navigation", () => {
+	it("resolves Today and its limits again after Nowruz, even if the panel stayed open", async () => {
+		vi.setSystemTime(new Date(2025, 2, 20, 23, 59, 59));
+		const input = await openPicker({ minDate: "today", initDate: "today", maxDate: "attr" }, "", { jdpMaxDate: "today" });
+		expect(findDay(30, 12, 1403)?.classList.contains("today")).toBe(true);
+		vi.advanceTimersByTime(1000);
+		element(".jdp-btn-today").click();
+		expect(input.value).toBe("1404/01/01");
+		window.jalaliDatepicker.show(input);
+		expect(findDay(1, 1, 1404)?.classList.contains("today")).toBe(true);
+		expect(findDay(30, 12, 1403)?.classList.contains("disabled-day")).toBe(true);
+		expect(findDay(2, 1, 1404)?.classList.contains("disabled-day")).toBe(true);
+	});
+
+	it("keeps an explicit today across midnight and partial updates", async () => {
+		const input = await openPicker({ today: { year: 1403, month: 8, day: 1 }, minDate: "today" });
+		vi.setSystemTime(new Date(2025, 2, 21));
+		window.jalaliDatepicker.updateOptions({ zIndex: 1200 });
+		window.jalaliDatepicker.show(input);
+		element(".jdp-btn-today").click();
+		expect(input.value).toBe("1403/08/01");
+	});
+
+	it.each([[12, "plus"], [1, "minus"]] as const)("ignores disabled arrows in month %i", async (initialMonth, direction) => {
+		await openPicker({
+			changeMonthRotateYear: true,
+			initDate: { year: 1403, month: initialMonth, day: 1 },
+			minDate: { year: 1403, month: 1, day: 1 },
+			maxDate: { year: 1403, month: 12, day: 30 }
+		});
+		const control = element(month);
+		element(`.jdp-months .jdp-icon-${direction}.not-in-range`).click();
+		element(`.jdp-years .jdp-icon-${direction}.not-in-range`).click();
+		expect(element(month)).toBe(control);
+		expect(element<HTMLSelectElement>(month).value).toBe(String(initialMonth));
+	});
+
 	it("keeps a separate dayRendering object for every cell and uses the callback's edits", async () => {
 		const days: DayOptions[] = [];
 		const input = await openPicker({
@@ -174,6 +210,46 @@ describe("calendar navigation", () => {
 });
 
 describe("selection round trips", () => {
+	it.each(["range", "multiple"] as const)("revalidates %s before writing both fields when linked limits change", async (mode) => {
+		const target = document.createElement("input");
+		const lower = document.body.appendChild(document.createElement("input"));
+		lower.id = "lower";
+		lower.value = "1403/01/01";
+		const input = await openPicker({
+			mode, minDate: "attr", maxDate: "attr", targetValueInput: target, targetValueType: "gregorian"
+		}, "", { jdpMinDate: "#lower" });
+		findDay(4, 1, 1403)?.click();
+		lower.value = "1403/01/06";
+		choose(month, "2");
+		choose(month, "1");
+		expect(findDay(4, 1, 1403)?.classList.contains("selected")).toBe(false);
+		expect(input.value).toBe("1403/01/04");
+		const events: string[][] = [];
+		for (const type of ["jdp:change", "change", "input"]) {
+			input.addEventListener(type, () => events.push([input.value, target.value]));
+		}
+		findDay(10, 1, 1403)?.click();
+		expect(events).toEqual(Array(3).fill(["1403/01/10", "2024-03-29"]));
+		expect(element("jdp-container").style.display).toBe("block");
+		input.dataset.jdpMaxDate = "1403/01/08";
+		findDay(11, 1, 1403)?.click();
+		expect(events).toHaveLength(3);
+		expect(findDay(11, 1, 1403)?.classList.contains("disabled-day")).toBe(true);
+		findDay(7, 1, 1403)?.click();
+		expect(events.slice(3)).toEqual(Array(3).fill(["1403/01/07", "2024-03-26"]));
+	});
+
+	it("keeps valid multiple dates when limits change without a redraw", async () => {
+		const target = document.createElement("input");
+		const input = await openPicker({
+			mode: "multiple", maxDate: "attr", targetValueInput: target, targetValueType: "gregorian"
+		}, "1403/01/03, 1403/01/12");
+		input.dataset.jdpMaxDate = "1403/01/10";
+		findDay(7, 1, 1403)?.click();
+		expect(input.value).toBe("1403/01/03, 1403/01/07");
+		expect(target.value).toBe("2024-03-22, 2024-03-26");
+	});
+
 	it("falls back to single selection for an unknown mode and leaves the target in Jalali by default", async () => {
 		const target = document.createElement("input");
 		const input = await openPicker({ mode: "attr", targetValueInput: target, hideAfterChange: false }, "", { jdpMode: "unknown" });

@@ -5,6 +5,7 @@ import {
 	getValueObjectFromString,
 	getValueStringFromValueObject,
 	readDateBounds,
+	isValidDate,
 	normalizeMinMaxDate,
 	normalizeMinMaxTime,
 	isValidDateString,
@@ -94,10 +95,12 @@ const jalaliDatepicker: JalaliDatePicker = {
 		return this._initTime;
 	},
 	_draw(this: JalaliDatePicker, bounds = readDateBounds(this)) {
+		if (isMultiDateMode(this)) pruneSelection(this, bounds);
 		if (this.options.date && !this._initDate) {
 			this._initDate = normalizeMinMaxDate(this, getInitialDate(this), undefined, bounds);
 		}
 		render(this, bounds);
+		if (this.isShow || this.isTransitioning) this.setPosition();
 	},
 	show(input: HTMLInputElement) {
 		const host = this.options.container ? resolveParent(this.options.container) : getModalOrBody(input);
@@ -162,6 +165,7 @@ const jalaliDatepicker: JalaliDatePicker = {
 		if (top - inputHeight >= dpContainerHeight && top + dpContainerHeight >= window.innerHeight) {
 			top -= dpContainerHeight + inputHeight + (this.options.bottomSpace || 0) + (this.options.topSpace || 0);
 		}
+		top = Math.max(0, Math.min(top, window.innerHeight - dpContainerHeight));
 		const overlay = this.overlayElement;
 		if (overlay) {
 			// A transformed ancestor shifts the fixed origin. Measure the unanimated overlay.
@@ -178,7 +182,7 @@ const jalaliDatepicker: JalaliDatePicker = {
 		panel.style.left = left + "px";
 		panel.style.top = top + "px";
 	},
-	setValue(objValue) {
+	setValue(objValue, confirmTime = false) {
 		if (isMultiDateMode(this)) {
 			if (isDateValue(objValue)) setDateSelectionValue(this, objValue);
 			return;
@@ -187,23 +191,19 @@ const jalaliDatepicker: JalaliDatePicker = {
 		const date = this.options.date ? normalizeMinMaxDate(this, this.initDate, selectedDate) : {};
 		const time = this.options.time ? normalizeMinMaxTime(this, this.initTime, objValue) : {};
 		this._initTime = null;
-		writeInputValue(this, getValueStringFromValueObject(this, { ...date, ...time }));
-		if (this.options.hideAfterChange && (!this.options.time || this.options.hideAfterChangeWithTime)) {
-			this.hide();
-		} else {
-			this._draw();
-		}
+		const close = confirmTime || (this.options.hideAfterChange && (!this.options.time || this.options.hideAfterChangeWithTime));
+		writeInputValue(this, getValueStringFromValueObject(this, { ...date, ...time }), close);
 	},
 	cleanValue() {
 		this.selectedDates = [];
-		writeInputValue(this, "");
+		writeInputValue(this, "", this.options.hideAfterChange);
 	},
 	setTargetValue() {
 		if (!this.options.targetValueInput) return;
 		const targetInputList =
 			this.options.targetValueInput instanceof HTMLElement ? [this.options.targetValueInput] : document.querySelectorAll(this.options.targetValueInput as string);
 		if (!targetInputList || !targetInputList.length) return;
-		const value = getConvertedValue(this);
+		const value = getConvertedValue(this, this.selectedDates);
 		for (let i = 0; i < targetInputList.length; i++) {
 			const targetInput = targetInputList[i];
 			(targetInput as HTMLInputElement).value = value;
@@ -295,13 +295,26 @@ function setSelectedDatesFromInput(jdp: JalaliDatePicker, bounds: DateBounds) {
 	jdp.selectedDates = getSelectedDatesFromString(jdp, jdp.input?.value || "", bounds);
 }
 
+function pruneSelection(jdp: JalaliDatePicker, bounds: DateBounds) {
+	jdp.selectedDates = jdp.selectedDates.filter((date) => isValidDate(bounds, date));
+}
+
 function setDateSelectionValue(jdp: JalaliDatePicker, date: DateObject) {
-	if ((jdp.options.mode || "single") === "range") {
+	// A linked field can change between drawing the cell and clicking it.
+	const bounds = readDateBounds(jdp);
+	if (!isValidDate(bounds, date)) {
+		jdp._draw(bounds);
+		return;
+	}
+	pruneSelection(jdp, bounds);
+	const range = jdp.options.mode === "range";
+	if (range) {
 		setRangeDateSelection(jdp, date);
 	} else {
 		setMultipleDateSelection(jdp, date);
 	}
-	writeDateSelectionValue(jdp);
+	const close = range && jdp.selectedDates.length === 2 && jdp.options.hideAfterChange;
+	writeInputValue(jdp, getDateSelectionValueString(jdp, jdp.selectedDates), close);
 }
 
 function setRangeDateSelection(jdp: JalaliDatePicker, date: DateObject) {
@@ -330,20 +343,17 @@ function setMultipleDateSelection(jdp: JalaliDatePicker, date: DateObject) {
 	jdp.selectedDates = sortDates(selectedDates);
 }
 
-function writeInputValue(jdp: JalaliDatePicker, value: string) {
-	if (!jdp.input) return;
-	jdp.input.value = value;
+function writeInputValue(jdp: JalaliDatePicker, value: string, close: boolean) {
+	const input = jdp.input;
+	if (!input) return;
+	input.value = value;
 	jdp.setTargetValue();
-	triggerEvent(jdp.input, EVENT_CHANGE_INPUT_STR);
-}
+	triggerEvent(input, EVENT_CHANGE_INPUT_STR);
 
-function writeDateSelectionValue(jdp: JalaliDatePicker) {
-	writeInputValue(jdp, getDateSelectionValueString(jdp, jdp.selectedDates));
-	if ((jdp.options.mode || "single") === "range" && jdp.selectedDates.length === 2 && jdp.options.hideAfterChange) {
-		jdp.hide();
-	} else {
-		jdp._draw();
-	}
+	// A synchronous change listener may already have opened the next picker.
+	if (jdp.input !== input) return;
+	if (close) jdp.hide();
+	else jdp._draw();
 }
 
 function setPickerVisibility(jdp: JalaliDatePicker, isVisible: boolean) {

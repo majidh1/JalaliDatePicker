@@ -20,7 +20,6 @@ import {
 } from "../constants";
 import { DateObject, JalaliDatePickerOptions, TimeObject, SeparatorChars, JalaliDatePicker, ValueObject } from "./types";
 import { getValueObjectFromString, isValidDateString, parseTimeOption } from "../utils";
-import { jalaliToday } from "../utils/jalali";
 import { clone, isString, isFunction } from "../utils/object";
 
 const isMobile = /iphone|ipod|android|ie|blackberry|fennec/.test(window.navigator?.userAgent?.toLowerCase());
@@ -79,7 +78,7 @@ const normalizeOptions = (
 		} else if (value === OPTION_ATTR_SETTING) {
 			get = getAttrGetter(name);
 		} else if (value === MIN_MAX_TODAY_SETTING && TODAY_DATE_OPTION_NAMES.indexOf(name) !== -1) {
-			get = () => internalOptions.today;
+			get = () => jdp.today;
 		}
 		Object.defineProperty(internalOptions, name, {
 			configurable: true,
@@ -115,7 +114,7 @@ const normalizeOptions = (
 	}
 	setDefaultValue("useDropdownYears", true);
 	internalOptions.useDropDownYears = internalOptions.useDropdownYears;
-	setDefaultValue("today", jalaliToday());
+	if (externalOptions.today) internalOptions.today = externalOptions.today;
 	setDefaultValue("position", "left");
 	setDefaultValue("minuteIncrement", 1);
 	setDefaultValue("hourIncrement", 1);
@@ -166,7 +165,7 @@ export class JalaliDatePickerInternalOptions implements JalaliDatePickerOptions 
 	initTime?: TimeObject | string;
 	date: boolean;
 	time: boolean;
-	today: DateObject;
+	today?: DateObject;
 	hasSecond: boolean;
 	targetValueInput?: string | HTMLInputElement | "attr";
 	targetValueType?: "gregorian" | "attr";

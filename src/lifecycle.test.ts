@@ -5,6 +5,22 @@ const picker = () => element("jdp-container");
 const finishOpening = () => vi.advanceTimersByTime(300);
 
 describe("public API lifecycle", () => {
+	it.each(["date", "clear", "time"] as const)("keeps the next input open when a %s change handler moves focus", async (action) => {
+		const input = await openPicker({}, "", action === "time" ? { jdpOnlyTime: "" } : {});
+		const next = document.body.appendChild(document.createElement("input"));
+		next.dataset.jdp = "";
+		next.value = "1403/02/01";
+		input.addEventListener("jdp:change", () => next.focus());
+		finishOpening();
+		if (action === "date") findDay(3, 1, 1403)?.click();
+		else element(action === "clear" ? ".jdp-btn-empty" : ".jdp-btn-today").click();
+		finishOpening();
+		expect(document.activeElement).toBe(next);
+		expect(picker().style.display).toBe("block");
+		findDay(5, 2, 1403)?.click();
+		expect(next.value).toBe("1403/02/05");
+	});
+
 	it("keeps a single usable panel and overlay when Node.isConnected is unavailable", async () => {
 		const descriptor = Object.getOwnPropertyDescriptor(Node.prototype, "isConnected");
 		Reflect.deleteProperty(Node.prototype, "isConnected");

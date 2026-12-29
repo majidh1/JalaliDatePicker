@@ -1,7 +1,7 @@
 import { DateBounds, JalaliDatePicker } from "./models/types";
 import { EVENT_CLICK_STR, FOOTER_ELEMENT_QUERY, TODAY_BUTTON_ELEMENT_QUERY, EMPTY_BUTTON_ELEMENT_QUERY, CLOSE_BUTTON_ELEMENT_QUERY } from "./constants";
 
-import { isMultiDateMode, isValidDate } from "./utils";
+import { isMultiDateMode, isValidDate, readDateBounds } from "./utils";
 
 import { createElement, setInnerHTML } from "./utils/dom";
 
@@ -17,7 +17,9 @@ const renderFooter = (jdp: JalaliDatePicker, bounds: DateBounds) => {
 			footerContainer,
 			EVENT_CLICK_STR,
 			() => {
-				if (isActiveToday) jdp.setValue(jdp.today);
+				const today = jdp.today;
+				if (isValidDate(readDateBounds(jdp), today)) jdp.setValue(today);
+				else jdp._draw();
 			},
 			"امروز"
 		);
@@ -28,8 +30,7 @@ const renderFooter = (jdp: JalaliDatePicker, bounds: DateBounds) => {
 			footerContainer,
 			EVENT_CLICK_STR,
 			() => {
-				jdp.setValue(jdp.initTime);
-				jdp.hide();
+				jdp.setValue(jdp.initTime, true);
 			},
 			"انتخاب"
 		);
@@ -41,7 +42,6 @@ const renderFooter = (jdp: JalaliDatePicker, bounds: DateBounds) => {
 			EVENT_CLICK_STR,
 			() => {
 				jdp.cleanValue();
-				if (jdp.options.hideAfterChange) jdp.hide();
 			},
 			"خالی"
 		);

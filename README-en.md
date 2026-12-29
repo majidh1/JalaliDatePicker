@@ -110,7 +110,9 @@ jalaliDatepicker.updateOptions(options);
 
 All inputs share one picker. Call `startWatch` once. Inputs added later are detected on focus. To open it manually, call `startWatch({ autoShow: false })` first, then `show(input)`. `hide()` closes the picker even immediately after `show()`.
 
-The picker reads `minDate` and `maxDate` once at the start of each calendar render. Changes to input attributes or linked field values take effect on the next render. Call `show(input)` again to refresh immediately.
+The picker reads `minDate` and `maxDate` once at the start of each calendar render and checks the current limits again when saving a selection. If a range start becomes invalid, the next valid date starts a new range. In `multiple` mode, only allowed dates are kept. Call `show(input)` again to display changes to linked fields immediately.
+
+By default, Today and options bound to `"today"` use the device’s local date when you open the picker or press Today. An explicit `today` date stays fixed.
 
 ### Using the picker in a modal
 

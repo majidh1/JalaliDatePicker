@@ -153,6 +153,43 @@ test("navigates through leap Esfand and closes only after the second endpoint", 
 	await expect(page.locator(picker)).toBeHidden();
 });
 
+test("restarts a range if its first endpoint becomes invalid and keeps the next picker open", async ({ page }) => {
+	await setup(page, { mode: "attr", minDate: "attr", targetValueInput: "#target", targetValueType: "gregorian" });
+	const field = page.locator("#field");
+	await field.evaluate((input) => {
+		input.dataset.jdpMode = "range";
+		input.insertAdjacentHTML("afterend", "<input id='next' data-jdp value='1403/02/01'>");
+	});
+	await open(page);
+	await day(page, 4).click();
+	await field.evaluate((input) => {
+		input.dataset.jdpMinDate = "1403/01/06";
+	});
+	await day(page, 10).click();
+	await expect(field).toHaveValue("1403/01/10");
+	await expect(page.locator("#target")).toHaveValue("2024-03-29");
+	await field.evaluate((input) => {
+		input.addEventListener("jdp:change", () => document.getElementById("next")?.focus());
+	});
+	await day(page, 11).click();
+	await expect(field).toHaveValue("1403/01/10 - 1403/01/11");
+	await expect(page.locator("#target")).toHaveValue("2024-03-29 - 2024-03-30");
+	await expect(page.locator("#next")).toBeFocused();
+	await expect(page.locator(picker)).toBeVisible();
+	await day(page, 3).click();
+	await expect(page.locator("#next")).toHaveValue("1403/02/03");
+});
+
+test("refreshes Today when the page stays loaded across local midnight", async ({ page }) => {
+	await setup(page, { minDate: "today" });
+	await page.clock.setFixedTime(new Date("2024-03-20T20:31:00Z"));
+	await open(page);
+	await expect(day(page, 1)).toHaveClass(/\bdisabled-day\b/);
+	await expect(day(page, 2)).toHaveClass(/\btoday\b/);
+	await page.locator(".jdp-btn-today").click();
+	await expect(page.locator("#field")).toHaveValue("1403/01/02");
+});
+
 test("refreshes linked date limits and per-cell callback data on reopen", async ({ page }) => {
 	await setup(page, { minDate: "attr", maxDate: "attr" });
 	const result = await page.locator("#field").evaluate((input: HTMLInputElement) => {
@@ -280,6 +317,26 @@ test("anchors to a scrolled input, flips above it and stays inside the viewport"
 
 test.describe("touch viewport", () => {
 	test.use({ viewport: { width: 375, height: 667 }, hasTouch: true });
+	test("keeps a six-week calendar and its time and footer controls reachable in landscape", async ({ page }) => {
+		await setup(page, { time: true, showCloseBtn: true, autoReadOnlyInput: true });
+		await page.locator("#field").evaluate((field: HTMLInputElement) => {
+			field.value = "1404/01/01 12:15:30";
+		});
+		await open(page);
+		await page.setViewportSize({ width: 667, height: 375 });
+		const panel = page.locator(picker);
+		await expect(panel).toBeInViewport({ ratio: 0.99 });
+		await expect(page.locator(".jdp-day")).toHaveCount(42);
+		await page.locator(".jdp-month select").selectOption("2");
+		await page.locator(".jdp-month select").selectOption("1");
+		await expect(panel).toBeInViewport({ ratio: 0.99 });
+		await day(page, 31).tap();
+		await page.locator(".jdp-time select").last().selectOption("14");
+		await expect(page.locator("#field")).toHaveValue("1404/01/31 14:15:30");
+		await page.locator(".jdp-btn-close").tap({ timeout: 3000 });
+		await expect(panel).toBeHidden();
+	});
+
 	test("keeps the overlay and bottom panel aligned to the viewport in a translated modal", async ({ page }) => {
 		await setup(page);
 		await page.evaluate(() => {

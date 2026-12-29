@@ -38,7 +38,10 @@ If your CSS or JavaScript uses `body > jdp-container` or `body > jdp-overlay`, r
 ### 4. Events, options and day rendering
 
 - Selecting or clearing a value updates all `targetValueInput` fields **before** `jdp:change`, `change` and `input` fire on the source input, in that order. If you need the previous target value, capture it before the change.
-- `updateOptions` preserves per-input `"attr"` settings. The picker reads `minDate` and `maxDate` once per render. Changes to linked fields take effect on the next render.
+- Moving focus in a change handler keeps the next picker open. Clearing a time-only field with `hideAfterChange: false` restores the Select button.
+- `updateOptions` preserves per-input `"attr"` settings. The picker reads `minDate` and `maxDate` once per render and checks them again when saving. If a range start falls outside the new limits, the next valid date starts a new range. In `multiple` mode, out-of-bounds dates are dropped. The source and Gregorian target use the same selection.
+- Opening the picker or pressing Today after midnight uses the new local date. Set `today` explicitly to keep a fixed date.
+- Disabled month and year arrows ignore clicks. On short screens, scroll inside the panel to reach the time controls and footer buttons.
 - `dayRendering` receives an independent object for each cell. Edit it directly or return the fields to override. The Today button still checks only the date bounds. For custom restrictions, consider `showTodayBtn: false` and validate the form value.
 
 ### 5. TypeScript

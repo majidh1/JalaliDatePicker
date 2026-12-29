@@ -42,6 +42,8 @@ jdp-container {
 	position: absolute;
 	max-width: $calendarWidth;
 	min-width: $calendarWidth;
+	max-height: 100vh;
+	max-height: 100dvh;
 	background: var(--jdp-color-0);
 	display: none;
 	direction: rtl;
@@ -53,7 +55,8 @@ jdp-container {
 		0 -1px 0 var(--jdp-color-2),
 		0 3px 13px var(--jdp-color-2);
 	border-radius: $radius;
-	overflow: hidden;
+	overflow-x: hidden;
+	overflow-y: auto;
 	touch-action: manipulation;
 	user-select: none;
 	-webkit-user-select: none;

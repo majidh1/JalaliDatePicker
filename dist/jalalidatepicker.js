@@ -432,15 +432,14 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     if (!str) return false;
     return isValidTimeParts(getTimePartsFromString(jdp, str), jdp.options.hasSecond);
   };
-  var getConvertedValue = function getConvertedValue(jdp) {
+  var getConvertedValue = function getConvertedValue(jdp, selection) {
     var _jdp$input;
     var value = (_jdp$input = jdp.input) == null ? void 0 : _jdp$input.value;
     if (!value) return "";
     if (jdp.options.targetValueType) {
       if (isMultiDateMode(jdp)) {
-        var selectedDates = getSelectedDatesFromString(jdp, value);
-        if (jdp.options.targetValueType === "gregorian") return getDateSelectionValueString(jdp, selectedDates.map(function (date) {
-          return _extend(date, toGregorian(date.year, date.month, date.day));
+        if (jdp.options.targetValueType === "gregorian") return getDateSelectionValueString(jdp, (selection != null ? selection : getSelectedDatesFromString(jdp, value)).map(function (date) {
+          return toGregorian(date.year, date.month, date.day);
         }), true);
         return value;
       }
@@ -666,7 +665,6 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
   };
   var createElementPlusMinus = function createElementPlusMinus(jdp, container, isYear, mode, bounds) {
     var isPlus = mode === "PLUS";
-    var className = "";
     var elementQuery = isPlus ? PLUS_ICON_ELEMENT_QUERY : MINUS_ICON_ELEMENT_QUERY;
     var limit = isPlus ? bounds.maxDate : bounds.minDate;
     var html = isPlus ? jdp.options.plusHtml : jdp.options.minusHtml;
@@ -675,8 +673,8 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
         if (isPlus) jdp.increaseYear();else jdp.decreaseYear();
       } else if (isPlus) jdp.increaseMonth();else jdp.decreaseMonth();
     };
-    if ((limit == null ? void 0 : limit.year) === jdp.initDate.year && (isYear || limit.month === jdp.initDate.month)) className = DISABLE_CLASS_NAME;
-    createElement(elementQuery + "." + className, container, EVENT_CLICK_STR, event, html, "html");
+    var disabled = (limit == null ? void 0 : limit.year) === jdp.initDate.year && (isYear || limit.month === jdp.initDate.month);
+    createElement(elementQuery + (disabled ? "." + DISABLE_CLASS_NAME : ""), container, EVENT_CLICK_STR, disabled ? void 0 : event, html, "html");
   };
   var getInputValue = function getInputValue(event) {
     return event.target.value;
@@ -744,6 +742,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       return opt;
     };
     var dayOptions = setDefaultOptions({});
+    var today = jdp.today;
     var daysInMonth = getDaysInMonth(dayOptions.year, dayOptions.month);
     var startWeekDayInMonth = dayOptions.weekDay;
     var maxDaysInCalendar = 7 * Math.ceil((startWeekDayInMonth + daysInMonth) / 7) - 1;
@@ -773,7 +772,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       dayOptions.isValid = isValidDate(bounds, dayOptions);
       dayOptions.className = getLastWeekClassIfNecessary(getWeekDay(dayOptions.year, dayOptions.month, dayOptions.day));
       dayOptions.className += getSelectionClassName(jdp, dayOptions);
-      if (jdp.today.day === dayOptions.day && jdp.today.year === dayOptions.year && jdp.today.month === dayOptions.month) dayOptions.className += "." + TODAY_CLASS_NAME;
+      if (areSameDates(today, dayOptions)) dayOptions.className += "." + TODAY_CLASS_NAME;
       var cell = _extends({}, dayOptions);
       if (isFunction(jdp.options.dayRendering)) {
         var changes = jdp.options.dayRendering(cell, jdp.input);
@@ -811,19 +810,15 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
   var renderFooter = function renderFooter(jdp, bounds) {
     var _jdp$input2;
     var footerContainer = createElement(FOOTER_ELEMENT_QUERY, jdp.dpContainer, void 0, void 0, void 0);
-    if (jdp.options.showTodayBtn && jdp.options.date) {
-      var isActiveToday = isValidDate(bounds, jdp.today);
-      createElement(TODAY_BUTTON_ELEMENT_QUERY + (isActiveToday ? "" : ".disabled-btn"), footerContainer, EVENT_CLICK_STR, function () {
-        if (isActiveToday) jdp.setValue(jdp.today);
-      }, "امروز");
-    }
+    if (jdp.options.showTodayBtn && jdp.options.date) createElement(TODAY_BUTTON_ELEMENT_QUERY + (isValidDate(bounds, jdp.today) ? "" : ".disabled-btn"), footerContainer, EVENT_CLICK_STR, function () {
+      var today = jdp.today;
+      if (isValidDate(readDateBounds(jdp), today)) jdp.setValue(today);else jdp._draw();
+    }, "امروز");
     if (!jdp.options.date && jdp.options.time && (!((_jdp$input2 = jdp.input) != null && _jdp$input2.value) || !!jdp.options.showSelectTimeBtnAlways)) createElement(TODAY_BUTTON_ELEMENT_QUERY, footerContainer, EVENT_CLICK_STR, function () {
-      jdp.setValue(jdp.initTime);
-      jdp.hide();
+      jdp.setValue(jdp.initTime, true);
     }, "انتخاب");
     if (jdp.options.showEmptyBtn) createElement(EMPTY_BUTTON_ELEMENT_QUERY, footerContainer, EVENT_CLICK_STR, function () {
       jdp.cleanValue();
-      if (jdp.options.hideAfterChange) jdp.hide();
     }, "خالی");
     if (jdp.options.showCloseBtn) createElement(CLOSE_BUTTON_ELEMENT_QUERY, footerContainer, EVENT_CLICK_STR, function () {
       jdp.hide();
@@ -898,7 +893,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
           return !((_jdp$input8 = jdp.input) != null && _jdp$input8.hasAttribute(other)) && (value || !!((_jdp$input9 = jdp.input) != null && _jdp$input9.hasAttribute(only)));
         };
       } else if (value === "attr") get = getAttrGetter(name);else if (value === "today" && TODAY_DATE_OPTION_NAMES.indexOf(name) !== -1) get = function get() {
-        return internalOptions.today;
+        return jdp.today;
       };
       Object.defineProperty(internalOptions, name, _extends({
         configurable: true,
@@ -935,7 +930,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     if (externalOptions.useDropDownYears !== void 0 && externalOptions.useDropdownYears === void 0) internalOptions.useDropdownYears = externalOptions.useDropDownYears;
     setDefaultValue("useDropdownYears", true);
     internalOptions.useDropDownYears = internalOptions.useDropdownYears;
-    setDefaultValue("today", jalaliToday());
+    if (externalOptions.today) internalOptions.today = externalOptions.today;
     setDefaultValue("position", "left");
     setDefaultValue("minuteIncrement", 1);
     setDefaultValue("hourIncrement", 1);
@@ -1056,8 +1051,10 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       if (bounds === void 0) {
         bounds = readDateBounds(this);
       }
+      if (isMultiDateMode(this)) pruneSelection(this, bounds);
       if (this.options.date && !this._initDate) this._initDate = normalizeMinMaxDate(this, getInitialDate(this), void 0, bounds);
       render(this, bounds);
+      if (this.isShow || this.isTransitioning) this.setPosition();
     },
     show: function show(input) {
       var _this = this;
@@ -1108,6 +1105,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       if (left + dpContainerWidth >= windowWidth) left -= left + dpContainerWidth - (windowWidth + (this.options.overflowSpace || 0));
       if (left < 0) left = 0;
       if (top - inputHeight >= dpContainerHeight && top + dpContainerHeight >= window.innerHeight) top -= dpContainerHeight + inputHeight + (this.options.bottomSpace || 0) + (this.options.topSpace || 0);
+      top = Math.max(0, Math.min(top, window.innerHeight - dpContainerHeight));
       var overlay = this.overlayElement;
       if (overlay) {
         overlay.style.marginLeft = overlay.style.marginTop = "";
@@ -1123,7 +1121,10 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       panel.style.left = left + "px";
       panel.style.top = top + "px";
     },
-    setValue: function setValue(objValue) {
+    setValue: function setValue(objValue, confirmTime) {
+      if (confirmTime === void 0) {
+        confirmTime = false;
+      }
       if (isMultiDateMode(this)) {
         if (isDateValue(objValue)) setDateSelectionValue(this, objValue);
         return;
@@ -1132,18 +1133,18 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       var date = this.options.date ? normalizeMinMaxDate(this, this.initDate, selectedDate) : {};
       var time = this.options.time ? normalizeMinMaxTime(this, this.initTime, objValue) : {};
       this._initTime = null;
-      writeInputValue(this, getValueStringFromValueObject(this, _extends({}, date, time)));
-      if (this.options.hideAfterChange && (!this.options.time || this.options.hideAfterChangeWithTime)) this.hide();else this._draw();
+      var close = confirmTime || this.options.hideAfterChange && (!this.options.time || this.options.hideAfterChangeWithTime);
+      writeInputValue(this, getValueStringFromValueObject(this, _extends({}, date, time)), close);
     },
     cleanValue: function cleanValue() {
       this.selectedDates = [];
-      writeInputValue(this, "");
+      writeInputValue(this, "", this.options.hideAfterChange);
     },
     setTargetValue: function setTargetValue() {
       if (!this.options.targetValueInput) return;
       var targetInputList = this.options.targetValueInput instanceof HTMLElement ? [this.options.targetValueInput] : document.querySelectorAll(this.options.targetValueInput);
       if (!targetInputList || !targetInputList.length) return;
-      var value = getConvertedValue(this);
+      var value = getConvertedValue(this, this.selectedDates);
       for (var i = 0; i < targetInputList.length; i++) {
         var targetInput = targetInputList[i];
         targetInput.value = value;
@@ -1230,9 +1231,22 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     if (!isMultiDateMode(jdp)) return;
     jdp.selectedDates = getSelectedDatesFromString(jdp, ((_jdp$input1 = jdp.input) == null ? void 0 : _jdp$input1.value) || "", bounds);
   }
+  function pruneSelection(jdp, bounds) {
+    jdp.selectedDates = jdp.selectedDates.filter(function (date) {
+      return isValidDate(bounds, date);
+    });
+  }
   function setDateSelectionValue(jdp, date) {
-    if ((jdp.options.mode || "single") === "range") setRangeDateSelection(jdp, date);else setMultipleDateSelection(jdp, date);
-    writeDateSelectionValue(jdp);
+    var bounds = readDateBounds(jdp);
+    if (!isValidDate(bounds, date)) {
+      jdp._draw(bounds);
+      return;
+    }
+    pruneSelection(jdp, bounds);
+    var range = jdp.options.mode === "range";
+    if (range) setRangeDateSelection(jdp, date);else setMultipleDateSelection(jdp, date);
+    var close = range && jdp.selectedDates.length === 2 && jdp.options.hideAfterChange;
+    writeInputValue(jdp, getDateSelectionValueString(jdp, jdp.selectedDates), close);
   }
   function setRangeDateSelection(jdp, date) {
     if (!jdp.selectedDates.length || jdp.selectedDates.length === 2) {
@@ -1248,15 +1262,14 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     if (shouldAddDate) selectedDates.push(date);
     jdp.selectedDates = sortDates(selectedDates);
   }
-  function writeInputValue(jdp, value) {
-    if (!jdp.input) return;
-    jdp.input.value = value;
+  function writeInputValue(jdp, value, close) {
+    var input = jdp.input;
+    if (!input) return;
+    input.value = value;
     jdp.setTargetValue();
-    triggerEvent(jdp.input, EVENT_CHANGE_INPUT_STR);
-  }
-  function writeDateSelectionValue(jdp) {
-    writeInputValue(jdp, getDateSelectionValueString(jdp, jdp.selectedDates));
-    if ((jdp.options.mode || "single") === "range" && jdp.selectedDates.length === 2 && jdp.options.hideAfterChange) jdp.hide();else jdp._draw();
+    triggerEvent(input, EVENT_CHANGE_INPUT_STR);
+    if (jdp.input !== input) return;
+    if (close) jdp.hide();else jdp._draw();
   }
   function setPickerVisibility(jdp, isVisible) {
     var panel = jdp._dpContainer;

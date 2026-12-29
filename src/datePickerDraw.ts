@@ -65,7 +65,6 @@ const getSelectionClassName = (jdp: JalaliDatePicker, dayOptions: DayOptions) =>
 
 const createElementPlusMinus = (jdp: JalaliDatePicker, container: HTMLElement, isYear: boolean, mode: "PLUS" | "MINUS", bounds: DateBounds) => {
 	const isPlus = mode === "PLUS";
-	let className = "";
 	const elementQuery = isPlus ? PLUS_ICON_ELEMENT_QUERY : MINUS_ICON_ELEMENT_QUERY;
 	const limit = isPlus ? bounds.maxDate : bounds.minDate;
 	const html = isPlus ? jdp.options.plusHtml : jdp.options.minusHtml;
@@ -79,8 +78,8 @@ const createElementPlusMinus = (jdp: JalaliDatePicker, container: HTMLElement, i
 		}
 	};
 
-	if (limit?.year === jdp.initDate.year && (isYear || limit.month === jdp.initDate.month)) className = DISABLE_CLASS_NAME;
-	createElement(elementQuery + "." + className, container, EVENT_CLICK_STR, event, html, "html");
+	const disabled = limit?.year === jdp.initDate.year && (isYear || limit.month === jdp.initDate.month);
+	createElement(elementQuery + (disabled ? "." + DISABLE_CLASS_NAME : ""), container, EVENT_CLICK_STR, disabled ? undefined : event, html, "html");
 };
 
 const getInputValue = (event: Event) => (event.target as HTMLInputElement | HTMLSelectElement).value;
@@ -168,6 +167,7 @@ const renderDays = (jdp: JalaliDatePicker, bounds: DateBounds) => {
 	};
 
 	const dayOptions = setDefaultOptions({});
+	const today = jdp.today;
 
 	const daysInMonth = getDaysInMonth(dayOptions.year, dayOptions.month);
 	const startWeekDayInMonth = dayOptions.weekDay;
@@ -202,7 +202,7 @@ const renderDays = (jdp: JalaliDatePicker, bounds: DateBounds) => {
 		dayOptions.className = getLastWeekClassIfNecessary(getWeekDay(dayOptions.year, dayOptions.month, dayOptions.day));
 
 		dayOptions.className += getSelectionClassName(jdp, dayOptions);
-		if (jdp.today.day === dayOptions.day && jdp.today.year === dayOptions.year && jdp.today.month === dayOptions.month) {
+		if (areSameDates(today, dayOptions)) {
 			dayOptions.className += `.${TODAY_CLASS_NAME}`;
 		}
 

@@ -30,7 +30,7 @@ export interface JalaliDatePicker {
 	show(input: HTMLInputElement): void;
 	hide(): void;
 	setPosition(): void;
-	setValue(objValue: ValueObject): void;
+	setValue(objValue: ValueObject, confirmTime?: boolean): void;
 	cleanValue(): void;
 	setTargetValue(): void;
 	increaseMonth(): void;
