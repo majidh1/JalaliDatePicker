@@ -238,7 +238,7 @@ If the user selects `1403/01/01`, the target input receives `2024-03-20`.
 ```
 
 Selecting `1403/01/01` and `1403/01/05` writes `1403/01/01 - 1403/01/05`.
-The first click writes the start date. The second sorts the endpoints. Select the same day twice for a one-day range. A third click starts a new range.
+The first click writes the start date. Hover over an earlier or later day to preview the range without changing the input. The second click sorts the endpoints. Select the same day twice for a one-day range. A third click starts a new range.
 
 ### Multiple Date Selection
 

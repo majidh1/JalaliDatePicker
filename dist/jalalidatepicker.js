@@ -658,10 +658,30 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       return "";
     }
     if (!jdp.selectedDates.length) return "";
-    if (areSameDates(dayDate, jdp.selectedDates[0])) return "." + SELECTED_CLASS_NAME + "." + RANGE_START_CLASS_NAME;
+    if (areSameDates(dayDate, jdp.selectedDates[0])) return "." + SELECTED_CLASS_NAME + "." + RANGE_START_CLASS_NAME + (jdp.selectedDates.length === 1 || areSameDates(dayDate, jdp.selectedDates[1]) ? ".range-single" : "");
     if (jdp.selectedDates.length === 2 && areSameDates(dayDate, jdp.selectedDates[1])) return "." + SELECTED_CLASS_NAME + "." + RANGE_END_CLASS_NAME;
     if (jdp.selectedDates.length === 2 && isDateInRange(dayDate, jdp.selectedDates[0], jdp.selectedDates[1])) return "." + IN_RANGE_CLASS_NAME;
     return "";
+  };
+  var enableRangePreview = function enableRangePreview(grid, start) {
+    var anchor = getDateNumber(start);
+    var preview = function preview(end) {
+      var first = Math.min(anchor, end);
+      var last = Math.max(anchor, end);
+      for (var i = 0; i < grid.children.length; i++) {
+        var cell = grid.children[i];
+        var date = getDateNumber(cell);
+        if (first === last || date < first || date > last) cell.removeAttribute("data-jdp-preview");else cell.setAttribute("data-jdp-preview", date === first ? "start" : date === last ? "end" : "middle");
+      }
+    };
+    grid.addEventListener("pointerover", function (event) {
+      var cell = event.target;
+      if (event.pointerType === "touch" || cell.parentElement !== grid) return;
+      preview(cell.classList.contains("disabled-day") ? anchor : getDateNumber(cell));
+    });
+    grid.addEventListener("pointerleave", function () {
+      return preview(anchor);
+    });
   };
   var createElementPlusMinus = function createElementPlusMinus(jdp, container, isYear, mode, bounds) {
     var isPlus = mode === "PLUS";
@@ -727,6 +747,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
   var renderDays = function renderDays(jdp, bounds) {
     var daysHeaderContainer = createElement(DAYS_HEADER_ELEMENT_QUERY, jdp.dpContainer);
     var daysContainer = createElement(DAYS_ELEMENT_QUERY, jdp.dpContainer);
+    if (jdp.options.mode === "range" && jdp.selectedDates.length === 1) enableRangePreview(daysContainer, jdp.selectedDates[0]);
     for (var i = 0; i < 7; i++) createElement(DAY_NAME_ELEMENT_QUERY + getLastWeekClassIfNecessary(i), daysHeaderContainer, void 0, void 0, toPersianDigitsIfNeeded(jdp.options.days[i], jdp.options.persianDigits).toString());
     var setDefaultOptions = function setDefaultOptions(opt) {
       if (!opt.day || opt.inBeforeMonth) opt.day = 1;else opt.day += 1;

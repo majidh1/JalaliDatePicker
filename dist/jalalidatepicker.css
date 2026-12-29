@@ -216,16 +216,6 @@ jdp-container .jdp-day.selected, jdp-container .jdp-day-name.selected {
   color: var(--jdp-color-0) !important;
   opacity: 1 !important;
 }
-jdp-container .jdp-day.in-range, jdp-container .jdp-day-name.in-range {
-  background-color: var(--jdp-color-2);
-  border-radius: 0;
-}
-jdp-container .jdp-day.range-start, jdp-container .jdp-day-name.range-start {
-  border-radius: 4px 0 0 4px;
-}
-jdp-container .jdp-day.range-end, jdp-container .jdp-day-name.range-end {
-  border-radius: 0 4px 4px 0;
-}
 jdp-container .jdp-day.last-week, jdp-container .jdp-day.holiday-day, jdp-container .jdp-day.holly-day, jdp-container .jdp-day-name.last-week, jdp-container .jdp-day-name.holiday-day, jdp-container .jdp-day-name.holly-day {
   color: var(--jdp-red);
 }
@@ -241,10 +231,31 @@ jdp-container .jdp-day:not(.disabled-day) {
   border-radius: 4px;
   transition: linear 0.1s;
 }
-jdp-container .jdp-day:not(.disabled-day):hover {
+jdp-container .jdp-day:not(.disabled-day):hover:not([data-jdp-preview]) {
   background: var(--jdp-color-2);
   transform: scale(1.15);
   z-index: 1;
+}
+jdp-container .jdp-day.in-range {
+  background-color: var(--jdp-color-1);
+  background-color: color-mix(in srgb, var(--jdp-primary) 22%, var(--jdp-color-0));
+}
+jdp-container .jdp-day[data-jdp-preview] {
+  background-color: var(--jdp-color-1);
+  background-color: color-mix(in srgb, var(--jdp-primary) 22%, var(--jdp-color-0));
+  transition: none;
+}
+jdp-container .jdp-day[data-jdp-preview]:hover {
+  border: 1px dashed var(--jdp-primary);
+}
+jdp-container .jdp-day.in-range, jdp-container .jdp-day[data-jdp-preview=middle] {
+  border-radius: 0;
+}
+jdp-container .jdp-day.range-start:not(.range-single):not(:nth-child(7n)), jdp-container .jdp-day[data-jdp-preview=start]:not(:nth-child(7n)), jdp-container .jdp-day.in-range:nth-child(7n+1), jdp-container .jdp-day[data-jdp-preview=middle]:nth-child(7n+1) {
+  border-radius: 0 4px 4px 0;
+}
+jdp-container .jdp-day.range-end:not(:nth-child(7n+1)), jdp-container .jdp-day[data-jdp-preview=end]:not(:nth-child(7n+1)), jdp-container .jdp-day.in-range:nth-child(7n), jdp-container .jdp-day[data-jdp-preview=middle]:nth-child(7n) {
+  border-radius: 4px 0 0 4px;
 }
 jdp-container .jdp-day-name {
   border-radius: 0;

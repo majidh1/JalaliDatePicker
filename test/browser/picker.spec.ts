@@ -95,6 +95,42 @@ for (const native of [true, false]) {
 }
 
 for (const suffix of [".min", ""]) {
+	test(`rounds only the outer corners of each RTL range row (${suffix || "unminified"})`, async ({ page }) => {
+		await setup(page, { mode: "range", hideAfterChange: false }, suffix);
+		await open(page);
+		const corners = (dayNumber: number) => day(page, dayNumber).evaluate((cell) => {
+			const style = getComputedStyle(cell);
+			return [style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomRightRadius, style.borderBottomLeftRadius];
+		});
+		const right = ["0px", "4px", "4px", "0px"];
+		const left = ["4px", "0px", "0px", "4px"];
+		const rounded = ["4px", "4px", "4px", "4px"];
+
+		await day(page, 8).click();
+		expect(await corners(8)).toEqual(rounded);
+		await day(page, 13).click();
+		expect(await corners(8)).toEqual(right);
+		expect(await corners(9)).toEqual(["0px", "0px", "0px", "0px"]);
+		expect(await corners(10)).toEqual(left); // Friday
+		expect(await corners(11)).toEqual(right); // Saturday
+		expect(await corners(13)).toEqual(left);
+		expect(await corners(14)).toEqual(rounded);
+
+		await day(page, 10).click();
+		await day(page, 11).click();
+		expect(await corners(10)).toEqual(rounded);
+		expect(await corners(11)).toEqual(rounded);
+
+		await day(page, 9).click();
+		await day(page, 8).click();
+		expect(await corners(8)).toEqual(right);
+		expect(await corners(9)).toEqual(left);
+
+		await day(page, 8).click();
+		await day(page, 8).click();
+		expect(await corners(8)).toEqual(rounded);
+	});
+
 	test(`selects a day and synchronizes a hidden Gregorian field (${suffix || "unminified"})`, async ({ page }) => {
 		await setup(page, { targetValueInput: "#target", targetValueType: "gregorian" }, suffix);
 		await page.evaluate(() => {
@@ -139,6 +175,44 @@ test("supports legacy option names and change events after a partial options upd
 	await expect(page.locator("#field")).toHaveValue("1403/01/04");
 	await expect(page.locator("#target")).toHaveValue("2024-03-23");
 	await expect(page.locator("#field")).toHaveAttribute("data-events", "jdp:change,change,input");
+});
+
+test("previews either range direction without committing changes on hover", async ({ page }) => {
+	await setup(page, {
+		mode: "range", hideAfterChange: false, minDate: { year: 1403, month: 1, day: 3 },
+		targetValueInput: "#target", targetValueType: "gregorian"
+	});
+	await open(page);
+	const field = page.locator("#field");
+	const preview = page.locator("[data-jdp-preview]");
+	await day(page, 8).click();
+	await field.evaluate((input) => {
+		for (const type of ["jdp:change", "change", "input"]) {
+			input.addEventListener(type, () => {
+				input.dataset.changed = type;
+			});
+		}
+	});
+	await day(page, 13).hover();
+	await expect(preview).toHaveText(["8", "9", "10", "11", "12", "13"]);
+	await expect(day(page, 13)).toHaveCSS("border-top-style", "dashed");
+	await expect(day(page, 10)).toHaveCSS("border-top-left-radius", "4px");
+	await expect(day(page, 11)).toHaveCSS("border-top-right-radius", "4px");
+	await day(page, 2).hover();
+	await expect(preview).toHaveCount(0);
+	await day(page, 5).hover();
+	await expect(preview).toHaveText(["5", "6", "7", "8"]);
+	await expect(day(page, 5)).toHaveCSS("border-top-left-radius", "0px");
+	await expect(day(page, 8)).toHaveCSS("border-top-right-radius", "0px");
+	await page.locator(".jdp-days-header").hover();
+	await expect(preview).toHaveCount(0);
+	await expect(field).toHaveValue("1403/01/08");
+	await expect(page.locator("#target")).toHaveValue("2024-03-27");
+	await expect(field).not.toHaveAttribute("data-changed");
+	await day(page, 5).click();
+	await expect(field).toHaveValue("1403/01/05 - 1403/01/08");
+	await day(page, 13).hover();
+	await expect(preview).toHaveCount(0);
 });
 
 test("navigates through leap Esfand and closes only after the second endpoint", async ({ page }) => {

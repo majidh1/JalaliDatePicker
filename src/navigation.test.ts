@@ -210,6 +210,28 @@ describe("calendar navigation", () => {
 });
 
 describe("selection round trips", () => {
+	it("previews only pending ranges, including when the anchor is outside the visible month", async () => {
+		const input = await openPicker({ mode: "attr", hideAfterChange: false }, "1403/01/08", { jdpMode: "range" });
+		const hover = (day: number, pointerType = "mouse") => {
+			findDay(day, 2, 1403)?.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType }));
+		};
+		const preview = () => document.querySelectorAll("[data-jdp-preview]");
+		choose(month, "2");
+		hover(5, "touch");
+		expect(preview()).toHaveLength(0);
+		hover(5);
+		expect(findDay(1, 2, 1403)?.dataset.jdpPreview).toBe("middle");
+		expect(findDay(5, 2, 1403)?.dataset.jdpPreview).toBe("end");
+		expect(findDay(6, 2, 1403)?.dataset.jdpPreview).toBeUndefined();
+		element(".jdp-days").dispatchEvent(new PointerEvent("pointerleave"));
+		expect(preview()).toHaveLength(0);
+		expect(input.value).toBe("1403/01/08");
+		findDay(5, 2, 1403)?.click();
+		hover(9);
+		expect(preview()).toHaveLength(0);
+		expect(input.value).toBe("1403/01/08 - 1403/02/05");
+	});
+
 	it.each(["range", "multiple"] as const)("revalidates %s before writing both fields when linked limits change", async (mode) => {
 		const target = document.createElement("input");
 		const lower = document.body.appendChild(document.createElement("input"));

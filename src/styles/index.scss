@@ -241,19 +241,6 @@ jdp-container {
 				opacity: 1 !important;
 			}
 
-			&.in-range {
-				background-color: var(--jdp-color-2);
-				border-radius: 0;
-			}
-
-			&.range-start {
-				border-radius: $radius 0 0 $radius;
-			}
-
-			&.range-end {
-				border-radius: 0 $radius $radius 0;
-			}
-
 			&.last-week,
 			&.holiday-day,
 			&.holly-day {
@@ -276,11 +263,46 @@ jdp-container {
 				border-radius: $radius;
 				transition: linear 0.1s;
 
-				&:hover {
+				&:hover:not([data-jdp-preview]) {
 					background: var(--jdp-color-2);
 					transform: scale(1.15);
 					z-index: 1;
 				}
+			}
+
+			&.in-range {
+				background-color: var(--jdp-color-1);
+				background-color: color-mix(in srgb, var(--jdp-primary) 22%, var(--jdp-color-0));
+			}
+
+			&[data-jdp-preview] {
+				background-color: var(--jdp-color-1);
+				background-color: color-mix(in srgb, var(--jdp-primary) 22%, var(--jdp-color-0));
+				transition: none;
+
+				&:hover {
+					border: 1px dashed var(--jdp-primary);
+				}
+			}
+
+			&.in-range,
+			&[data-jdp-preview="middle"] {
+				border-radius: 0;
+			}
+
+			// Each RTL row runs from Saturday (right) to Friday (left).
+			&.range-start:not(.range-single):not(:nth-child(7n)),
+			&[data-jdp-preview="start"]:not(:nth-child(7n)),
+			&.in-range:nth-child(7n + 1),
+			&[data-jdp-preview="middle"]:nth-child(7n + 1) {
+				border-radius: 0 $radius $radius 0;
+			}
+
+			&.range-end:not(:nth-child(7n + 1)),
+			&[data-jdp-preview="end"]:not(:nth-child(7n + 1)),
+			&.in-range:nth-child(7n),
+			&[data-jdp-preview="middle"]:nth-child(7n) {
+				border-radius: $radius 0 0 $radius;
 			}
 		}
 
