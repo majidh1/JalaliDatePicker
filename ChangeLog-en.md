@@ -1,4 +1,4 @@
-## V2.0.0 (Unreleased)
+## V2.0.0
 
 [Release notes and migration from 1.0.0](RELEASE-NOTES-en.md) · [فارسی](ChangeLog.md)
 
