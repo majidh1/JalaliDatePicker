@@ -1,33 +1,221 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { DateObject, DayOptions } from "./models/types";
+import { DayOptions } from "./models/types";
 import { EVENT_CHANGE_INPUT_STR } from "./constants";
+import { findDay, loadDatepicker, openPicker } from "./test/picker";
 
-declare global {
-	interface Window {
-		jalaliDatepicker: {
-			startWatch(options?: Record<string, unknown>): void;
-			show(input: HTMLInputElement): void;
-			hide(): void;
-			updateOptions(options: Record<string, unknown>): void;
-		};
-	}
-}
+describe("date navigation and selection limits", () => {
+	const changeMinute = (minute: string) => {
+		const select = document.querySelector<HTMLSelectElement>(".jdp-time select");
+		if (!select) throw new Error("Missing minute selector");
+		select.value = minute;
+		select.dispatchEvent(new Event("change"));
+	};
 
-const loadDatepicker = async () => {
-	vi.resetModules();
-	await import("./index");
-	return window.jalaliDatepicker;
-};
+	it.each(["today", "attr", { year: 1403, month: 1, day: 1 }] as const)("allows month and year navigation with initDate %j", async (initDate) => {
+		const input = await openPicker({ initDate }, "1402/05/10", { jdpInitDate: "1403/01/01" });
+		expect(findDay(10, 1, 1403)).toBeDefined();
+		document.querySelector<HTMLElement>(".jdp-months .jdp-icon-plus")?.click();
+		document.querySelector<HTMLElement>(".jdp-years .jdp-icon-plus")?.click();
+		findDay(10, 2, 1404)?.click();
+		expect(input.value).toBe("1404/02/10");
+	});
 
-const findDay = (day: number, month: number, year: number) =>
-	Array.from(document.querySelectorAll<HTMLElement>(".jdp-day")).find(
-		(element) => (element as unknown as DateObject).day === day && (element as unknown as DateObject).month === month && (element as unknown as DateObject).year === year
-	);
+	it("falls back to the input date when the initDate attribute is missing", async () => {
+		await openPicker({ initDate: "attr" }, "1402/05/10");
+		expect(findDay(10, 5, 1402)?.classList.contains("selected")).toBe(true);
+	});
 
-beforeEach(() => {
-	document.body.replaceWith(document.createElement("body"));
-	delete (window as Partial<Window>).jalaliDatepicker;
+	it("starts within bounds without changing the configured initial date", async () => {
+		const initDate = { year: 1403, month: 1, day: 1 };
+		await openPicker({ initDate, minDate: { year: 1403, month: 3, day: 10 } });
+		expect(findDay(10, 3, 1403)).toBeDefined();
+		expect(initDate.month).toBe(1);
+	});
+
+	it("keeps the minimum and today unchanged when navigating away from a clamped date", async () => {
+		const input = await openPicker({ minDate: "today" }, "1402/12/29");
+		document.querySelector<HTMLElement>(".jdp-months .jdp-icon-plus")?.click();
+		expect(findDay(10, 2, 1403)).toBeDefined();
+		document.querySelector<HTMLElement>(".jdp-btn-today")?.click();
+		expect(input.value).toBe("1403/01/01");
+	});
+
+	it("can return to the maximum month without modifying the caller's maxDate", async () => {
+		const maxDate = { year: 1402, month: 12, day: 29 };
+		await openPicker({ maxDate });
+		document.querySelector<HTMLElement>(".jdp-months .jdp-icon-minus")?.click();
+		expect(findDay(10, 11, 1402)).toBeDefined();
+		expect(maxDate.month).toBe(12);
+		document.querySelector<HTMLElement>(".jdp-months .jdp-icon-plus")?.click();
+		expect(findDay(29, 12, 1402)).toBeDefined();
+	});
+
+	it.each(["range", "multiple"] as const)("keeps %s selection date-only when time is enabled", async (mode) => {
+		const input = await openPicker({ mode, time: true, hideAfterChange: false });
+		findDay(5, 1, 1403)?.click();
+		findDay(10, 1, 1403)?.click();
+		expect(document.querySelector(".jdp-time")).toBeNull();
+		expect(input.value).toBe(mode === "range" ? "1403/01/05 - 1403/01/10" : "1403/01/05, 1403/01/10");
+	});
+
+	it("keeps time controls available on other inputs when a range uses the same settings", async () => {
+		await openPicker({ mode: "attr", time: true, hasSecond: false }, "", { jdpMode: "range" });
+		expect(document.querySelector(".jdp-time")).toBeNull();
+		const input = document.createElement("input");
+		input.dataset.jdpOnlyTime = "";
+		input.value = "08:05";
+		document.body.appendChild(input);
+		window.jalaliDatepicker.show(input);
+		changeMinute("00");
+		expect(input.value).toBe("08:00");
+	});
+
+	it("preserves a formatted initial time on a time-only input", async () => {
+		const input = await openPicker({ initTime: "13:23:36" }, "", { jdpOnlyTime: "" });
+		document.querySelector<HTMLElement>(".jdp-btn-today")?.click();
+		expect(input.value).toBe("13:23:36");
+	});
+
+	it("uses the allowed initial date when time is changed before picking a day", async () => {
+		const input = await openPicker({
+			time: true,
+			hasSecond: false,
+			initTime: { hour: 9, minute: 0, second: 0 },
+			minDate: { year: 1403, month: 1, day: 10 }
+		});
+		changeMinute("15");
+		expect(input.value).toBe("1403/01/10 09:15");
+	});
+
+	it("clamps an existing date when editing the time and keeps a later day selection", async () => {
+		const input = await openPicker({ time: true, hasSecond: false, maxDate: { year: 1403, month: 1, day: 10 } }, "1403/01/20 08:05");
+		changeMinute("15");
+		expect(input.value).toBe("1403/01/10 08:15");
+		findDay(5, 1, 1403)?.click();
+		changeMinute("00");
+		expect(input.value).toBe("1403/01/05 08:00");
+	});
+
+	it("uses the normalized time when selecting a day with an out-of-bounds input time", async () => {
+		const input = await openPicker({ time: true, hasSecond: false, minTime: { hour: 10, minute: 30, second: 0 } }, "1403/01/10 08:05");
+		findDay(11, 1, 1403)?.click();
+		expect(input.value).toBe("1403/01/11 10:30");
+	});
+
+	it("keeps per-input mode, limits and targets after an unrelated options update", async () => {
+		const target = document.createElement("input");
+		target.id = "first-target";
+		const second = document.createElement("input");
+		second.dataset.jdpMode = "multiple";
+		document.body.append(target, second);
+		const first = await openPicker(
+			{ mode: "attr", minDate: "attr", targetValueInput: "attr", targetValueType: "attr" },
+			"",
+			{ jdpMode: "range", jdpMinDate: "1403/01/10", jdpTargetValueInput: "#first-target", jdpTargetValueType: "gregorian" }
+		);
+		const jdp = window.jalaliDatepicker;
+		jdp.updateOptions({ zIndex: 2000 });
+		jdp.show(second);
+		findDay(3, 1, 1403)?.click();
+		findDay(5, 1, 1403)?.click();
+		expect(second.value).toBe("1403/01/03, 1403/01/05");
+		expect(target.value).toBe("");
+		jdp.show(first);
+		findDay(3, 1, 1403)?.click();
+		expect(first.value).toBe("");
+		findDay(10, 1, 1403)?.click();
+		expect(target.value).toBe("2024-03-29");
+	});
+
+	it("keeps global date and time settings independent of only-time and only-date inputs", async () => {
+		const first = await openPicker({ time: true, hasSecond: "attr" }, "", { jdpOnlyTime: "", jdpHasSecond: "false" });
+		const jdp = window.jalaliDatepicker;
+		jdp.updateOptions({ persianDigits: true });
+		const second = document.createElement("input");
+		document.body.appendChild(second);
+		jdp.show(second);
+		expect(findDay(1, 1, 1403)).toBeDefined();
+		expect(document.querySelectorAll(".jdp-time")).toHaveLength(3);
+		delete first.dataset.jdpOnlyTime;
+		first.dataset.jdpOnlyDate = "";
+		jdp.show(first);
+		jdp.updateOptions({ zIndex: 3000 });
+		jdp.show(second);
+		expect(document.querySelectorAll(".jdp-time")).toHaveLength(3);
+	});
+
+	it("can switch a date limit from an attribute to today and back", async () => {
+		const input = await openPicker({ minDate: "attr" }, "", { jdpMinDate: "1403/01/10" });
+		const jdp = window.jalaliDatepicker;
+		jdp.updateOptions({ minDate: "today" });
+		jdp.show(input);
+		expect(findDay(3, 1, 1403)?.classList.contains("disabled-day")).toBe(false);
+		jdp.updateOptions({ minDate: "attr" });
+		jdp.show(input);
+		expect(findDay(3, 1, 1403)?.classList.contains("disabled-day")).toBe(true);
+	});
+
+	it("keeps only valid selected dates and converts Persian and Arabic digits before toggling", async () => {
+		const target = document.createElement("input");
+		const input = await openPicker(
+			{ mode: "multiple", persianDigits: true, minDate: { year: 1403, month: 1, day: 2 }, targetValueInput: target, targetValueType: "gregorian" },
+			"abcd/01/01, ۱۴۰۳/۰۱/۱۲, ١٤٠٣/٠١/٠٥, 1404/12/30, 1403/13/01, 1403/01/00, 1403/01/01, 1403/01/07x, 1403/01/1a"
+		);
+		expect(findDay(12, 1, 1403)?.classList.contains("selected")).toBe(true);
+		findDay(10, 1, 1403)?.click();
+		expect(input.value).toBe("1403/01/05, 1403/01/10, 1403/01/12");
+		expect(target.value).toBe("2024-03-24, 2024-03-29, 2024-03-31");
+		findDay(12, 1, 1403)?.click();
+		expect(input.value).toBe("1403/01/05, 1403/01/10");
+	});
+
+	it("accepts a leap day in Persian digits and skips malformed range endpoints", async () => {
+		const input = await openPicker({ mode: "range", rangeSeparator: " تا " }, "۱۴۰۳/۱۲/۳۰ تا 1404/07/31");
+		findDay(29, 12, 1403)?.click();
+		expect(input.value).toBe("1403/12/29 تا 1403/12/30");
+	});
+
+	it("commits the displayed minute when the initial time is between steps", async () => {
+		const input = await openPicker({ date: false, time: true, hasSecond: false, minuteIncrement: 15, initTime: { hour: 9, minute: 7, second: 0 } });
+		expect(document.querySelector<HTMLSelectElement>(".jdp-time select")?.value).toBe("00");
+		document.querySelector<HTMLElement>(".jdp-btn-today")?.click();
+		expect(input.value).toBe("09:00");
+	});
+
+	it("aligns time steps to the lower bounds and keeps the selected time when the date changes", async () => {
+		const input = await openPicker(
+			{ time: true, minuteIncrement: 15, hourIncrement: 2, minTime: { hour: 9, minute: 5, second: 10 } },
+			"1403/01/10 10:17:03"
+		);
+		findDay(11, 1, 1403)?.click();
+		expect(input.value).toBe("1403/01/11 09:05:10");
+	});
+
+	it("uses the last available minute at the upper time limit", async () => {
+		const input = await openPicker({ time: true, hasSecond: false, minuteIncrement: 15, maxTime: { hour: 17, minute: 40, second: 0 } }, "1403/01/10 17:55");
+		findDay(11, 1, 1403)?.click();
+		expect(input.value).toBe("1403/01/11 17:30");
+	});
+
+	it.each(["single", "range", "multiple"] as const)("updates the Gregorian target before all %s selection and clear events", async (mode) => {
+		const target = document.createElement("input");
+		target.value = "2024-03-20";
+		const input = await openPicker({ mode, hideAfterChange: false, targetValueInput: target, targetValueType: "gregorian" }, "1403/01/01");
+		const events = ["jdp:change", "change", "input"];
+		const observed: string[][] = [];
+		for (const name of events) {
+			input.addEventListener(name, () => observed.push([name, input.value, target.value]));
+		}
+
+		findDay(2, 1, 1403)?.click();
+		document.querySelector<HTMLElement>(".jdp-btn-empty")?.click();
+
+		const separator = mode === "range" ? " - " : ", ";
+		const sourceValue = mode === "single" ? "1403/01/02" : "1403/01/01" + separator + "1403/01/02";
+		const targetValue = mode === "single" ? "2024-03-21" : "2024-03-20" + separator + "2024-03-21";
+		expect(observed).toEqual([...events.map((name) => [name, sourceValue, targetValue]), ...events.map((name) => [name, "", ""])]);
+	});
 });
 
 describe("jalaliDatepicker public API", () => {

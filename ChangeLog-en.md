@@ -1,3 +1,38 @@
+## V2.0.0
+
+[Release notes and migration from 1.0.0](RELEASE-NOTES-en.md) · [فارسی](ChangeLog.md)
+
+### Compatibility changes
+
+- Saved times follow `hourIncrement`, `minuteIncrement`, `minTime` and `maxTime` even when changing only the day. Steps start at the first allowed value and intermediate values fall back to the earlier option.
+- In date-time mode, a date without a time uses the `initTime` string or object, falling back to local time with zero seconds. Explicit midnight remains valid. [#175](https://github.com/majidh1/JalaliDatePicker/pull/175)
+- Invalid times such as `99:99:99` no longer carry over to the next selection. The picker retains a valid date, falls back to local time and ignores invalid time limits in HTML.
+- `range` and `multiple` hide time controls. Restoring selections accepts only complete, valid dates within the configured bounds.
+- The default host for the picker and overlay is the nearest `dialog[open]` or `[aria-modal="true"]`, falling back to `body`. An explicit `container` takes precedence. [#176](https://github.com/majidh1/JalaliDatePicker/pull/176)
+- All `targetValueInput` fields are updated or cleared before `jdp:change`, `change` and `input` fire.
+- The package exposes global TypeScript declarations through `dist/jalalidatepicker.d.ts` and the `types` field. Duplicate local declarations may cause compiler errors.
+
+### Fixes
+
+- Navigating months and years preserves `initDate`, `today` and date bounds. The initial date stays within bounds. A missing `data-jdp-init-date` falls back to the valid input date or today. [#171](https://github.com/majidh1/JalaliDatePicker/pull/171)
+- Editing the time preserves the selected date within bounds. Minute and second limits follow the selected hour and minute. Nonpositive or fractional steps fall back to `1`.
+- Fixed parsing of Persian and Arabic digits, leap days in Esfand and dates in range and multiple selections. Input values are still written with ASCII digits.
+- Partial `updateOptions` calls preserve `"attr"` and `"today"` bindings. Date-only and time-only settings stay local to each input.
+- `dayRendering` receives an independent object per cell. `minDate` and `maxDate` are read once per render for the active input. When saving a `range` or `multiple` selection, both Jalali and Gregorian values use the same dates within the current bounds.
+- Opening the picker or pressing Today after midnight uses the new local date. An explicit `today` stays fixed.
+- Moving focus in a change handler keeps the next picker open. Clearing a time-only field with `hideAfterChange: false` restores the Select button.
+- Disabled month and year arrows ignore clicks. On short screens, the panel adjusts its position as months change and scrolls internally when necessary.
+- Calling `startWatch` in `<head>` applies options immediately and defers listener registration until the body exists. [#173](https://github.com/majidh1/JalaliDatePicker/pull/173)
+- Closing the picker or switching inputs within 300 ms cancels the previous opening timer.
+- Fixed modal dropdown focus, positioning with CSS `translate` and mobile overlay dimensions. The picker is reused without `Node.isConnected` and modal detection works without `Element.closest`.
+
+### Testing and publishing
+
+- Added Vitest coverage checks, npm package tests in Chromium, Firefox and WebKit, a TypeScript consumer check and a [testing guide](TESTING.md).
+- Upgraded the build to Vite 8.4.6. Minified CSS preserves the mobile max-width query and `vh` fallbacks for older browsers.
+- Upgraded to Babel 8, replaced `loose` with `assumptions` and removed the deprecated `glob@7` and `inflight` dependencies. Development requires Node.js 22.18+ on the 22.x line or Node.js 24.11+.
+- CI runs a clean install, dependency audit and publishing rehearsal. Publishing from `main` uses OIDC after `unit` and `verify` pass, with manual approval for major releases. CI rechecks the tested archive’s digest before publishing, then creates the tag and bilingual GitHub Release.
+
 ## V1.0.0
 
 Stable 1.0.0 release with a rebuilt project structure.

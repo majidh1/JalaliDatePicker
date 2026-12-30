@@ -25,14 +25,14 @@ import {
 	IN_RANGE_CLASS_NAME
 } from "./constants";
 
-import { areSameDates, getValidYears, getValidMonths, isDateInRange, isValidDate } from "./utils";
+import { areSameDates, getDateNumber, getValidYears, getValidMonths, isDateInRange, isValidDate } from "./utils";
 
 import { extend, isFunction } from "./utils/object";
 
 import { getDaysInMonth, getWeekDay } from "./utils/jalali";
 
 import { createElement, toPersianDigitsIfNeeded } from "./utils/dom";
-import { DayOptions, JalaliDatePicker } from "./models/types";
+import { DateBounds, DateObject, DayOptions, JalaliDatePicker } from "./models/types";
 
 const getLastWeekClassIfNecessary = (dayOfWeek: number) => (dayOfWeek === 6 ? `.${LAST_WEEK_CLASS_NAME}.${HOLIDAY_CLASS_NAME}` : "");
 
@@ -57,20 +57,45 @@ const getSelectionClassName = (jdp: JalaliDatePicker, dayOptions: DayOptions) =>
 		return "";
 	}
 	if (!jdp.selectedDates.length) return "";
-	if (areSameDates(dayDate, jdp.selectedDates[0])) return `.${SELECTED_CLASS_NAME}.${RANGE_START_CLASS_NAME}`;
+	if (areSameDates(dayDate, jdp.selectedDates[0])) {
+		const single = jdp.selectedDates.length === 1 || areSameDates(dayDate, jdp.selectedDates[1]);
+		return `.${SELECTED_CLASS_NAME}.${RANGE_START_CLASS_NAME}${single ? ".range-single" : ""}`;
+	}
 	if (jdp.selectedDates.length === 2 && areSameDates(dayDate, jdp.selectedDates[1])) return `.${SELECTED_CLASS_NAME}.${RANGE_END_CLASS_NAME}`;
 	if (jdp.selectedDates.length === 2 && isDateInRange(dayDate, jdp.selectedDates[0], jdp.selectedDates[1])) return `.${IN_RANGE_CLASS_NAME}`;
 	return "";
 };
 
-const createElementPlusMinus = (jdp: JalaliDatePicker, container: string | HTMLElement, isYear: boolean, mode: "PLUS" | "MINUS") => {
+type DayElement = HTMLElement & DateObject;
+
+const enableRangePreview = (grid: HTMLElement, start: DateObject) => {
+	const anchor = getDateNumber(start);
+	// Only decorate the visible cells. The selected date may be in another month.
+	const preview = (end: number) => {
+		const first = Math.min(anchor, end);
+		const last = Math.max(anchor, end);
+		for (let i = 0; i < grid.children.length; i++) {
+			const cell = grid.children[i] as DayElement;
+			const date = getDateNumber(cell);
+			if (first === last || date < first || date > last) {
+				cell.removeAttribute("data-jdp-preview");
+			} else {
+				cell.setAttribute("data-jdp-preview", date === first ? "start" : date === last ? "end" : "middle");
+			}
+		}
+	};
+	grid.addEventListener("pointerover", (event) => {
+		const cell = event.target as DayElement;
+		if (event.pointerType === "touch" || cell.parentElement !== grid) return;
+		preview(cell.classList.contains("disabled-day") ? anchor : getDateNumber(cell));
+	});
+	grid.addEventListener("pointerleave", () => preview(anchor));
+};
+
+const createElementPlusMinus = (jdp: JalaliDatePicker, container: HTMLElement, isYear: boolean, mode: "PLUS" | "MINUS", bounds: DateBounds) => {
 	const isPlus = mode === "PLUS";
-	let className = "";
 	const elementQuery = isPlus ? PLUS_ICON_ELEMENT_QUERY : MINUS_ICON_ELEMENT_QUERY;
-	const isMaxYear = isPlus && jdp.options.maxDate?.year === jdp.initDate.year;
-	const isMaxMonth = isPlus && jdp.options.maxDate?.month === jdp.initDate.month;
-	const isMinYear = !isPlus && jdp.options.minDate?.year === jdp.initDate.year;
-	const isMinMonth = !isPlus && jdp.options.minDate?.month === jdp.initDate.month;
+	const limit = isPlus ? bounds.maxDate : bounds.minDate;
 	const html = isPlus ? jdp.options.plusHtml : jdp.options.minusHtml;
 	const event = () => {
 		if (isYear) {
@@ -82,32 +107,17 @@ const createElementPlusMinus = (jdp: JalaliDatePicker, container: string | HTMLE
 		}
 	};
 
-	if (isYear) {
-		if (isMaxYear || isMinYear) {
-			className = DISABLE_CLASS_NAME;
-		}
-	} else {
-		if ((isMaxYear && isMaxMonth) || (isMinYear && isMinMonth)) {
-			className = DISABLE_CLASS_NAME;
-		}
-	}
-	createElement(elementQuery + "." + className, container, EVENT_CLICK_STR, event, html, "html");
-};
-
-const createElementPlus = (jdp: JalaliDatePicker, container: string | HTMLElement, isYear: boolean) => {
-	createElementPlusMinus(jdp, container, isYear, "PLUS");
-};
-const createElementMinus = (jdp: JalaliDatePicker, container: string | HTMLElement, isYear: boolean) => {
-	createElementPlusMinus(jdp, container, isYear, "MINUS");
+	const disabled = limit?.year === jdp.initDate.year && (isYear || limit.month === jdp.initDate.month);
+	createElement(elementQuery + (disabled ? "." + DISABLE_CLASS_NAME : ""), container, EVENT_CLICK_STR, disabled ? undefined : event, html, "html");
 };
 
 const getInputValue = (event: Event) => (event.target as HTMLInputElement | HTMLSelectElement).value;
 
-const renderYear = (jdp: JalaliDatePicker) => {
+const renderYear = (jdp: JalaliDatePicker, bounds: DateBounds) => {
 	const yearsContainer = createElement(YEARS_ELEMENT_QUERY, jdp.dpContainer);
-	createElementPlus(jdp, yearsContainer, true);
+	createElementPlusMinus(jdp, yearsContainer, true, "PLUS", bounds);
 	const yearContainer = createElement(YEAR_ELEMENT_QUERY, yearsContainer);
-	createElementMinus(jdp, yearsContainer, true);
+	createElementPlusMinus(jdp, yearsContainer, true, "MINUS", bounds);
 
 	const useDropdownYears = jdp.options.useDropdownYears ?? jdp.options.useDropDownYears;
 	const yearInputTagName = useDropdownYears ? "select" : "input";
@@ -118,7 +128,7 @@ const renderYear = (jdp: JalaliDatePicker) => {
 	}) as HTMLInputElement;
 	if (useDropdownYears) {
 		yearInput.setAttribute("tabindex", "-1");
-		const validYears = getValidYears(jdp);
+		const validYears = getValidYears(jdp.initDate.year, bounds);
 		for (let i = validYears.min; i <= validYears.max; i++) {
 			const optionElement = createElement("option", yearInput) as HTMLOptionElement;
 			optionElement.value = i.toString();
@@ -132,18 +142,18 @@ const renderYear = (jdp: JalaliDatePicker) => {
 	}
 };
 
-const renderMonths = (jdp: JalaliDatePicker) => {
+const renderMonths = (jdp: JalaliDatePicker, bounds: DateBounds) => {
 	const monthsContainer = createElement(MONTHS_ELEMENT_QUERY, jdp.dpContainer);
-	createElementPlus(jdp, monthsContainer, false);
+	createElementPlusMinus(jdp, monthsContainer, false, "PLUS", bounds);
 	const monthContainer = createElement(MONTH_ELEMENT_QUERY, monthsContainer);
-	createElementMinus(jdp, monthsContainer, false);
+	createElementPlusMinus(jdp, monthsContainer, false, "MINUS", bounds);
 
 	const monthDropdownContainer = createElement("select", monthContainer, EVENT_CHANGE_MONTH_DROPDOWN_STR, (event) => {
 		jdp.monthChange(Number(getInputValue(event)));
 	});
 	monthDropdownContainer.tabIndex = -1;
 
-	const months = getValidMonths(jdp);
+	const months = getValidMonths(jdp.initDate.year, bounds);
 	const monthsName = jdp.options.months;
 	for (let i = 0; i < months.length; i++) {
 		const optionElement = createElement("option", monthDropdownContainer) as HTMLOptionElement;
@@ -153,9 +163,12 @@ const renderMonths = (jdp: JalaliDatePicker) => {
 	}
 };
 
-const renderDays = (jdp: JalaliDatePicker) => {
+const renderDays = (jdp: JalaliDatePicker, bounds: DateBounds) => {
 	const daysHeaderContainer = createElement(DAYS_HEADER_ELEMENT_QUERY, jdp.dpContainer);
 	const daysContainer = createElement(DAYS_ELEMENT_QUERY, jdp.dpContainer);
+	if (jdp.options.mode === "range" && jdp.selectedDates.length === 1) {
+		enableRangePreview(daysContainer, jdp.selectedDates[0]);
+	}
 	for (let i = 0; i < 7; i++) {
 		//nameOfDay
 		createElement(
@@ -186,6 +199,7 @@ const renderDays = (jdp: JalaliDatePicker) => {
 	};
 
 	const dayOptions = setDefaultOptions({});
+	const today = jdp.today;
 
 	const daysInMonth = getDaysInMonth(dayOptions.year, dayOptions.month);
 	const startWeekDayInMonth = dayOptions.weekDay;
@@ -216,43 +230,46 @@ const renderDays = (jdp: JalaliDatePicker) => {
 			dayOptions.weekDay = getWeekDay(dayOptions.year, dayOptions.month, dayOptions.day);
 		}
 
-		dayOptions.isValid = isValidDate(jdp, dayOptions.year, dayOptions.month, dayOptions.day);
+		dayOptions.isValid = isValidDate(bounds, dayOptions);
 		dayOptions.className = getLastWeekClassIfNecessary(getWeekDay(dayOptions.year, dayOptions.month, dayOptions.day));
 
 		dayOptions.className += getSelectionClassName(jdp, dayOptions);
-		if (jdp.today.day === dayOptions.day && jdp.today.year === dayOptions.year && jdp.today.month === dayOptions.month) {
+		if (areSameDates(today, dayOptions)) {
 			dayOptions.className += `.${TODAY_CLASS_NAME}`;
 		}
 
+		// Keep the loop's date independent of changes made by the callback.
+		const cell = { ...dayOptions };
 		if (isFunction(jdp.options.dayRendering)) {
-			extend(dayOptions, jdp.options.dayRendering(dayOptions, jdp.input));
+			const changes = jdp.options.dayRendering(cell, jdp.input);
+			if (changes && changes !== cell) extend(cell, changes);
 		}
-		if (dayOptions.isHoliday || dayOptions.isHollyDay) {
-			dayOptions.className += `.${HOLIDAY_CLASS_NAME}`;
+		if (cell.isHoliday || cell.isHollyDay) {
+			cell.className += `.${HOLIDAY_CLASS_NAME}`;
 		}
 
-		let query = dayOptions.isValid ? DAY_ELEMENT_QUERY : DAY_DISABLED_ELEMENT_QUERY;
+		let query = cell.isValid ? DAY_ELEMENT_QUERY : DAY_DISABLED_ELEMENT_QUERY;
 
-		if (dayOptions.inBeforeMonth || dayOptions.inAfterMonth) {
+		if (cell.inBeforeMonth || cell.inAfterMonth) {
 			query = DAY_NOT_IN_MONTH_ELEMENT_QUERY;
 
-			if (!dayOptions.isValid) {
+			if (!cell.isValid) {
 				query = DAY_DISABLED_NOT_IN_MONTH_ELEMENT_QUERY;
 			}
 		}
 
 		const dayContainer = createElement(
-			query + dayOptions.className,
+			query + cell.className,
 			daysContainer,
 			undefined,
 			undefined,
-			toPersianDigitsIfNeeded(dayOptions.day, jdp.options.persianDigits).toString()
-		) as HTMLElement & { day: number; month: number; year: number };
-		dayContainer.day = dayOptions.day;
-		dayContainer.month = dayOptions.month;
-		dayContainer.year = dayOptions.year;
+			toPersianDigitsIfNeeded(cell.day, jdp.options.persianDigits).toString()
+		) as DayElement;
+		dayContainer.day = cell.day;
+		dayContainer.month = cell.month;
+		dayContainer.year = cell.year;
 
-		if (dayOptions.isValid) {
+		if (cell.isValid) {
 			dayContainer.addEventListener(EVENT_CLICK_STR, () => {
 				jdp.setValue({
 					year: dayContainer.year,
@@ -266,8 +283,8 @@ const renderDays = (jdp: JalaliDatePicker) => {
 	}
 };
 
-export const renderDatePicker = (jdp: JalaliDatePicker) => {
-	renderYear(jdp);
-	renderMonths(jdp);
-	renderDays(jdp);
+export const renderDatePicker = (jdp: JalaliDatePicker, bounds: DateBounds) => {
+	renderYear(jdp, bounds);
+	renderMonths(jdp, bounds);
+	renderDays(jdp, bounds);
 };

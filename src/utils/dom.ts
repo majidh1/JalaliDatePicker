@@ -1,6 +1,19 @@
 import { EVENT_CHANGE_INPUT_STR } from "../constants";
 import { isUndefined, isFunction, isString } from "./object";
 
+export const isConnected = (element?: HTMLElement): element is HTMLElement =>
+	!!element && (element.isConnected ?? document.documentElement.contains(element));
+
+export const getModalOrBody = (input: HTMLInputElement): Element => {
+	const selector = "dialog[open], [aria-modal=\"true\"]";
+	if (input.closest) return input.closest(selector) || document.body;
+	// startWatch installs matches on browsers that only expose a prefixed version.
+	for (let parent = input.parentElement; parent; parent = parent.parentElement) {
+		if (parent.matches(selector)) return parent;
+	}
+	return document.body;
+};
+
 export const getScrollParent = (node: Node): Window | HTMLElement => {
 	if (["html", "body", "#document"].indexOf((node.nodeName || "").toLowerCase()) >= 0) {
 		return window;
@@ -58,6 +71,13 @@ export const setInnerHTML = (element: HTMLElement, html: string): void => {
 	element.innerHTML = html;
 };
 
+export const resolveParent = (parent: string | HTMLElement): Element => {
+	if (!isString(parent)) return parent;
+	const element = document.querySelector(parent);
+	if (!element) throw new Error(`Parent element not found: ${parent}`);
+	return element;
+};
+
 export const createElement = (
 	tag: string,
 	parent: string | HTMLElement,
@@ -71,15 +91,7 @@ export const createElement = (
 	const className = splits;
 	const element = window.document.createElement(tag);
 
-	if (isString(parent)) {
-		const parentElement = window.document.querySelector(parent);
-		if (!parentElement) {
-			throw new Error(`Parent element not found: ${parent}`);
-		}
-		parentElement.appendChild(element);
-	} else {
-		parent.appendChild(element);
-	}
+	resolveParent(parent).appendChild(element);
 	if (className.length) {
 		element.className = className.join(" ");
 	}

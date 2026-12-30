@@ -2,7 +2,7 @@
 	"files.exclude": {
 		"node_modules": true,
 		"res": true,
-		".eslintrc.cjs": true,
+		"eslint.config.mjs": true,
 		".npmignore": true,
 		".gitignore": true,
 		"SECURITY.md": true,

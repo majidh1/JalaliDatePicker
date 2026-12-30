@@ -4,9 +4,12 @@ logs
 *-debug.log*
 
 node_modules
-dist
+/dist/*
+!/dist/jalalidatepicker.d.ts
 dist-ssr
 coverage
+playwright-report
+test-results
 tmp
 *.local
 
@@ -21,7 +24,6 @@ tmp
 *.ntvs*
 Thumbs.db
 **/*.js.map
-package-lock.json
 .vs/*
 *.vsix
 .idea/*

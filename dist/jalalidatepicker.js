@@ -1,6 +1,8 @@
-(function (_window$navigator) {
-  "use strict";
+"use strict";
 
+function _extends() { return _extends = Object.assign ? Object.assign.bind() : function (n) { for (var e = 1; e < arguments.length; e++) { var t = arguments[e]; for (var r in t) ({}).hasOwnProperty.call(t, r) && (n[r] = t[r]); } return n; }, _extends.apply(null, arguments); }
+(function (_window$navigator) {
+  // src/utils/object.ts
   var isUndefined = function isUndefined(value) {
     return typeof value === "undefined";
   };
@@ -17,9 +19,7 @@
     return JSON.parse(JSON.stringify(value));
   };
   var isNotObjectOrIsEmptyObject = function isNotObjectOrIsEmptyObject(obj) {
-    if (!isObject(obj)) {
-      return true;
-    }
+    if (!isObject(obj)) return true;
     try {
       return JSON.stringify(obj) === "{}";
     } catch (e) {
@@ -27,16 +27,10 @@
     }
   };
   var _extend = function extend(target, source) {
-    for (var key in source) {
-      if (source.hasOwnProperty(key)) {
-        var sourceValue = source[key];
-        var targetValue = target[key];
-        if (sourceValue && typeof sourceValue === "object" && !Array.isArray(sourceValue)) {
-          target[key] = _extend(targetValue && typeof targetValue === "object" ? targetValue : {}, sourceValue);
-        } else {
-          target[key] = sourceValue;
-        }
-      }
+    for (var key in source) if (source.hasOwnProperty(key)) {
+      var sourceValue = source[key];
+      var targetValue = target[key];
+      if (sourceValue && typeof sourceValue === "object" && !Array.isArray(sourceValue)) target[key] = _extend(targetValue && typeof targetValue === "object" ? targetValue : {}, sourceValue);else target[key] = sourceValue;
     }
     return target;
   };
@@ -47,21 +41,18 @@
     if (length === void 0) {
       length = 2;
     }
-    if (isUndefined(value)) {
-      return value;
-    }
+    if (isUndefined(value)) return value;
     var str = String(Math.abs(value));
     var i = str.length;
     var result = "";
-    if (value < 0) {
-      result += "-";
-    }
+    if (value < 0) result += "-";
     while (i < length) {
       i += 1;
       result += "0";
     }
     return result + str;
   };
+  // src/utils/jalali.ts
   var isLeapYear = function isLeapYear(jy) {
     function div(a, b) {
       return ~~(a / b);
@@ -69,12 +60,14 @@
     var breaks = [-61, 9, 38, 199, 426, 686, 756, 818, 1111, 1181, 1210, 1635, 2060, 2097, 2192, 2262, 2324, 2394, 2456, 3178];
     var bl = breaks.length;
     var jump = 0;
+    var leapJ = -14;
     var jp = breaks[0];
     var leap;
     for (var i = 1; i < bl; i += 1) {
       var jm = breaks[i];
       jump = jm - jp;
       if (jy < jm) break;
+      leapJ = leapJ + div(jump, 33) * 8 + div(mod(jump, 33), 4);
       jp = jm;
     }
     var n = jy - jp;
@@ -114,23 +107,18 @@
   };
   var jalaliToday = function jalaliToday() {
     var date = /* @__PURE__ */new Date();
-    var gy = date.getFullYear();
-    var gm = date.getMonth() + 1;
-    var gd = date.getDate();
-    return toJalali(gy, gm, gd);
+    return toJalali(date.getFullYear(), date.getMonth() + 1, date.getDate());
   };
   var getWeekDay = function getWeekDay(year, month, day) {
     var getDays = function getDays(_month, _day) {
       if (_month < 8) return (_month - 1) * 31 + _day;
-      return 6 * 31 + (_month - 7) * 30 + _day;
+      return 186 + (_month - 7) * 30 + _day;
     };
     var getDiffDays = function getDiffDays(year1, month1, day1, year2, month2, day2) {
       var diffDays = getDays(month2, day2) - getDays(month1, day1);
       var y1 = year1 < year2 ? year1 : year2;
       var y2 = year1 < year2 ? year2 : year1;
-      for (var y = y1; y < y2; y++) {
-        if (isLeapYear(y)) diffDays += year1 < year2 ? 366 : -366;else diffDays += year1 < year2 ? 365 : -365;
-      }
+      for (var y = y1; y < y2; y++) if (isLeapYear(y)) diffDays += year1 < year2 ? 366 : -366;else diffDays += year1 < year2 ? 365 : -365;
       return diffDays;
     };
     return mod(getDiffDays(1392, 3, 25, year, month, day), 7);
@@ -157,8 +145,8 @@
     }
     var gd = days + 1;
     var sal_a = [0, 31, gy % 4 === 0 && gy % 100 !== 0 || gy % 400 === 0 ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-    var gm;
-    for (gm = 0; gm < 13; gm++) {
+    var gm = 0;
+    for (; gm < 13; gm++) {
       var v = sal_a[gm];
       if (gd <= v) break;
       gd -= v;
@@ -169,8 +157,19 @@
       day: gd
     };
   };
+  // src/utils/index.ts
   var getDateNumber = function getDateNumber(date) {
     return date.year * 1e4 + date.month * 100 + date.day;
+  };
+  var isMultiDateMode = function isMultiDateMode(jdp) {
+    return jdp.options.date && (jdp.options.mode === "range" || jdp.options.mode === "multiple");
+  };
+  var normalizeDigits = function normalizeDigits(value) {
+    return value.replace(/[۰-۹]/g, function (digit) {
+      return String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit));
+    }).replace(/[٠-٩]/g, function (digit) {
+      return String("٠١٢٣٤٥٦٧٨٩".indexOf(digit));
+    });
   };
   var isValidYear = function isValidYear(year) {
     return !isNaN(year) && year >= 1e3 && year <= 1999;
@@ -186,15 +185,8 @@
   };
   var hasValidPartLengths = function hasValidPartLengths(parts, lengths) {
     if (parts.length !== lengths.length) return false;
-    for (var i = 0; i < parts.length; i++) {
-      if (parts[i].length !== lengths[i]) return false;
-    }
+    for (var i = 0; i < parts.length; i++) if (parts[i].length !== lengths[i] || !/^\d+$/.test(parts[i])) return false;
     return true;
-  };
-  var getFallbackDate = function getFallbackDate(jdp) {
-    if (jdp._initDate) return jdp._initDate;
-    if (jdp.options.initDate && typeof jdp.options.initDate === "object") return jdp.options.initDate;
-    return jdp.today;
   };
   var getFallbackTime = function getFallbackTime(jdp) {
     if (jdp._initTime) return jdp._initTime;
@@ -205,150 +197,145 @@
       second: 0
     };
   };
-  var normalizeMinMaxDate = function normalizeMinMaxDate(jdp, dateObj, updateObj) {
-    var _dateObj = _extend(dateObj || {}, updateObj || {});
-    var fallbackDate = getFallbackDate(jdp);
-    var maxDate = jdp.options.maxDate;
-    var minDate = jdp.options.minDate;
+  var readDateBounds = function readDateBounds(jdp) {
+    return jdp.options.date ? {
+      minDate: jdp.options.minDate,
+      maxDate: jdp.options.maxDate
+    } : {};
+  };
+  var normalizeMinMaxDate = function normalizeMinMaxDate(jdp, dateObj, updateObj, bounds) {
+    if (bounds === void 0) {
+      bounds = jdp.options;
+    }
+    var fallbackDate = jdp._initDate || jdp.today;
+    var _dateObj = _extends({}, fallbackDate, dateObj, updateObj);
+    var _bounds = bounds,
+      minDate = _bounds.minDate,
+      maxDate = _bounds.maxDate;
     var year = isValidYear(_dateObj.year) ? _dateObj.year : fallbackDate.year;
     var month = isValidMonth(_dateObj.month) ? _dateObj.month : fallbackDate.month;
     var day = !isNaN(_dateObj.day) && _dateObj.day >= 1 ? _dateObj.day : fallbackDate.day;
     var daysInMonth = getDaysInMonth(year, month);
-    if (day > daysInMonth) {
-      day = daysInMonth;
-    }
+    if (day > daysInMonth) day = daysInMonth;
     var normalizedDate = {
       year: year,
       month: month,
       day: day
     };
-    if (minDate && getDateNumber(normalizedDate) < getDateNumber(minDate)) return minDate;
-    if (maxDate && getDateNumber(normalizedDate) > getDateNumber(maxDate)) return maxDate;
+    if (minDate && getDateNumber(normalizedDate) < getDateNumber(minDate)) return _extends({}, minDate);
+    if (maxDate && getDateNumber(normalizedDate) > getDateNumber(maxDate)) return _extends({}, maxDate);
     return normalizedDate;
   };
-  var normalizeMinMaxTime = function normalizeMinMaxTime(jdp, timeObj, updateObj) {
-    var _timeObj = _extend(timeObj || {}, updateObj || {});
-    var initTime = getFallbackTime(jdp);
-    var maxTime = jdp.options.maxTime;
-    var minTime = jdp.options.minTime;
-    var hour = _timeObj.hour;
-    var minute = _timeObj.minute;
-    var second = _timeObj.second;
-    if (isNaN(hour) || hour < 0 || hour > 23) {
-      hour = initTime.hour;
-    } else {
-      if (minTime && hour < minTime.hour) {
-        hour = minTime.hour;
-      } else if (maxTime && hour > maxTime.hour) {
-        hour = maxTime.hour;
-      }
-    }
-    if (isNaN(minute) || minute < 0 || minute > 59) {
-      minute = initTime.minute;
-    } else {
-      if (minTime && hour <= minTime.hour && minute < minTime.minute) {
-        minute = minTime.minute;
-      } else if (maxTime && hour >= maxTime.hour && minute > maxTime.minute) {
-        minute = maxTime.minute;
-      }
-    }
-    if (isNaN(second) || second < 0 || second > 59) {
-      second = initTime.second;
-    } else {
-      if (minTime && hour <= minTime.hour && minute <= minTime.minute && second < minTime.second) {
-        second = minTime.second;
-      } else if (maxTime && hour >= maxTime.hour && minute >= maxTime.minute && second > maxTime.second) {
-        second = maxTime.second;
-      }
-    }
+  var getTimePartRange = function getTimePartRange(jdp, time, part) {
+    var _getLimit, _getLimit2;
+    var _jdp$options = jdp.options,
+      minTime = _jdp$options.minTime,
+      maxTime = _jdp$options.maxTime,
+      hourIncrement = _jdp$options.hourIncrement,
+      minuteIncrement = _jdp$options.minuteIncrement;
+    var getLimit = function getLimit(limit) {
+      if (!limit) return;
+      if (part !== "hour" && time.hour !== limit.hour) return;
+      if (part === "second" && time.minute !== limit.minute) return;
+      return limit[part];
+    };
+    var increment = part === "hour" ? hourIncrement : part === "minute" ? minuteIncrement : 1;
     return {
-      hour: hour,
-      minute: minute,
-      second: second
+      min: (_getLimit = getLimit(minTime)) != null ? _getLimit : 0,
+      max: (_getLimit2 = getLimit(maxTime)) != null ? _getLimit2 : part === "hour" ? 23 : 59,
+      step: increment > 0 && increment % 1 === 0 ? increment : 1
     };
   };
-  var getValidYears = function getValidYears(jdp) {
-    var _jdp$options$minDate, _jdp$options$maxDate;
+  var normalizeMinMaxTime = function normalizeMinMaxTime(jdp, timeObj, updateObj) {
+    var fallback = getFallbackTime(jdp);
+    var time = _extends({}, fallback, timeObj, updateObj);
+    var normalize = function normalize(part) {
+      var _getTimePartRange = getTimePartRange(jdp, time, part),
+        min = _getTimePartRange.min,
+        max = _getTimePartRange.max,
+        step = _getTimePartRange.step;
+      var value = time[part];
+      var valid = value >= 0 && value <= (part === "hour" ? 23 : 59) ? value : fallback[part];
+      return min + Math.floor((Math.max(min, Math.min(max, valid)) - min) / step) * step;
+    };
+    time.hour = normalize("hour");
+    time.minute = normalize("minute");
+    return {
+      hour: time.hour,
+      minute: time.minute,
+      second: normalize("second")
+    };
+  };
+  var getValidYears = function getValidYears(initYear, bounds) {
+    var _bounds$minDate, _bounds$maxDate;
     function rnd(val) {
       return Math.round(val / 100) * 100;
     }
-    var initYear = jdp.initDate.year;
-    var min = ((_jdp$options$minDate = jdp.options.minDate) == null ? void 0 : _jdp$options$minDate.year) || rnd(initYear - 200);
-    var max = ((_jdp$options$maxDate = jdp.options.maxDate) == null ? void 0 : _jdp$options$maxDate.year) || rnd(initYear + 200);
     return {
-      min: min,
-      max: max
+      min: ((_bounds$minDate = bounds.minDate) == null ? void 0 : _bounds$minDate.year) || rnd(initYear - 200),
+      max: ((_bounds$maxDate = bounds.maxDate) == null ? void 0 : _bounds$maxDate.year) || rnd(initYear + 200)
     };
   };
-  var getValidMonths = function getValidMonths(jdp) {
-    var initYear = jdp.initDate.year;
-    var minDate = jdp.options.minDate;
-    var maxDate = jdp.options.maxDate;
+  var getValidMonths = function getValidMonths(initYear, _ref) {
+    var minDate = _ref.minDate,
+      maxDate = _ref.maxDate;
     var months = [];
     var start = 1;
     var finish = 12;
     if (initYear === (minDate == null ? void 0 : minDate.year)) {
       start = minDate.month;
-      if (initYear === (maxDate == null ? void 0 : maxDate.year)) {
-        finish = maxDate.month;
-      }
+      if (initYear === (maxDate == null ? void 0 : maxDate.year)) finish = maxDate.month;
     } else if (initYear === (maxDate == null ? void 0 : maxDate.year)) {
       start = 1;
       finish = maxDate.month;
     }
-    for (var i = start; i <= finish; i++) {
-      months.push(i);
-    }
+    for (var i = start; i <= finish; i++) months.push(i);
     return months;
   };
-  var isValidDate = function isValidDate(jdp, year, month, day) {
-    var date = getDateNumber({
-      year: year,
-      month: month,
-      day: day
-    });
+  var isValidDate = function isValidDate(_ref2, value) {
+    var minDate = _ref2.minDate,
+      maxDate = _ref2.maxDate;
+    var date = getDateNumber(value);
     var maxDateNumber = date;
     var minDateNumber = date;
-    var maxDate = jdp.options.maxDate;
-    var minDate = jdp.options.minDate;
-    if (!isNotObjectOrIsEmptyObject(minDate)) {
-      minDateNumber = getDateNumber(minDate);
-    }
-    if (!isNotObjectOrIsEmptyObject(maxDate)) {
-      maxDateNumber = getDateNumber(maxDate);
-    }
+    if (!isNotObjectOrIsEmptyObject(minDate)) minDateNumber = getDateNumber(minDate);
+    if (!isNotObjectOrIsEmptyObject(maxDate)) maxDateNumber = getDateNumber(maxDate);
     return date <= maxDateNumber && date >= minDateNumber;
   };
-  var isValidDateToday = function isValidDateToday(jdp) {
-    return isValidDate(jdp, jdp.today.year, jdp.today.month, jdp.today.day);
-  };
   var isValidValueString = function isValidValueString(jdp, str) {
-    if (!str) {
-      return false;
-    }
+    if (!str) return false;
     var sepOpt = jdp.options.separatorChars;
     var dateSeparator = escapeRegex(sepOpt.date);
     var timeSeparator = escapeRegex(sepOpt.time);
     var betweenSeparator = escapeRegex(sepOpt.between);
     var datePattern = jdp.options.date ? "\\d{4}" + dateSeparator + "\\d{2}" + dateSeparator + "\\d{2}" : "";
     var timePattern = jdp.options.time ? "\\d{2}" + timeSeparator + "\\d{2}" + (jdp.options.hasSecond ? timeSeparator + "\\d{2}" : "") : "";
-    var regex = new RegExp("^" + datePattern + (datePattern && timePattern ? betweenSeparator : "") + timePattern + "$");
-    return regex.test(str);
+    return new RegExp("^" + datePattern + (datePattern && timePattern ? betweenSeparator : "") + timePattern + "$").test(normalizeDigits(str)) && (!jdp.options.date || isValidDateString(jdp, str)) && (!jdp.options.time || isValidTimeString(jdp, str));
   };
   var getDatePartsFromString = function getDatePartsFromString(jdp, str) {
     if (!jdp.options.date) return [];
-    return str.substr(0, getDateStringLength(jdp)).split(jdp.options.separatorChars.date);
+    return normalizeDigits(str.slice(0, getDateStringLength(jdp))).split(jdp.options.separatorChars.date);
   };
   var getTimePartsFromString = function getTimePartsFromString(jdp, str) {
     var sepOpt = jdp.options.separatorChars;
     if (jdp.options.date) {
       var timeStart = getDateStringLength(jdp) + sepOpt.between.length;
-      return jdp.options.time && str.length > timeStart ? str.substr(timeStart).split(sepOpt.time) : [];
+      return jdp.options.time && str.length > timeStart ? normalizeDigits(str.slice(timeStart)).split(sepOpt.time) : [];
     }
-    return str.split(sepOpt.time);
+    return normalizeDigits(str).split(sepOpt.time);
   };
   var isValidTimeParts = function isValidTimeParts(parts, hasSecond) {
-    return hasValidPartLengths(parts, hasSecond ? [2, 2, 2] : [2, 2]);
+    return hasValidPartLengths(parts, hasSecond ? [2, 2, 2] : [2, 2]) && Number(parts[0]) < 24 && Number(parts[1]) < 60 && (!hasSecond || Number(parts[2]) < 60);
+  };
+  var parseTimeOption = function parseTimeOption(jdp, value) {
+    if (isValidTimeString(jdp, value)) return getValueObjectFromString(jdp, value);
+    var parts = normalizeDigits(value).split(jdp.options.separatorChars.time);
+    if (!isValidTimeParts(parts, jdp.options.hasSecond)) return;
+    return {
+      hour: Number(parts[0]),
+      minute: Number(parts[1]),
+      second: Number(parts[2]) || 0
+    };
   };
   var getValueObjectFromString = function getValueObjectFromString(jdp, str) {
     var date = getDatePartsFromString(jdp, str);
@@ -370,8 +357,7 @@
     var between = forTarget ? separatorChars.targetBetween : separatorChars.between;
     var dateStr = opt.date ? "" + obj.year + date + addLeadingZero(obj.month) + date + addLeadingZero(obj.day) : "";
     var timeStr = opt.time ? "" + addLeadingZero(obj.hour) + time + addLeadingZero(obj.minute) + (opt.hasSecond ? time + addLeadingZero(obj.second) : "") : "";
-    var betweenStr = dateStr && timeStr ? between : "";
-    return dateStr + betweenStr + timeStr;
+    return dateStr + (dateStr && timeStr ? between : "") + timeStr;
   };
   var getDateOnlyValueStringWithSep = function getDateOnlyValueStringWithSep(jdp, obj, forTarget) {
     var dateSeparator = forTarget ? jdp.options.separatorChars.targetDate : jdp.options.separatorChars.date;
@@ -406,85 +392,84 @@
       return getDateOnlyValueStringWithSep(jdp, date, forTarget);
     }).join(separator);
   };
-  var getSelectedDatesFromString = function getSelectedDatesFromString(jdp, value) {
+  var getSelectedDatesFromString = function getSelectedDatesFromString(jdp, value, bounds) {
+    if (bounds === void 0) {
+      bounds = readDateBounds(jdp);
+    }
     var mode = jdp.options.mode || "single";
     if (!value || mode === "single") return [];
     var separator = mode === "range" ? jdp.options.rangeSeparator : jdp.options.multipleSeparator;
     var dateParts = value.split(separator);
     var selectedDates = [];
     for (var i = 0; i < dateParts.length; i++) {
-      var dateValue = dateParts[i].trim();
-      if (isValidDateString(jdp, dateValue)) {
-        var dateObject = getValueObjectFromString(jdp, dateValue);
-        selectedDates.push({
-          year: dateObject.year,
-          month: dateObject.month,
-          day: dateObject.day
-        });
-      }
+      var date = parseDateOnly(jdp, dateParts[i].trim());
+      if (date && isValidDate(bounds, date)) selectedDates.push(date);
     }
     return mode === "range" ? sortDates(selectedDates).slice(0, 2) : selectedDates;
   };
+  var parseDate = function parseDate(jdp, str) {
+    if (!str) return;
+    var parts = getDatePartsFromString(jdp, str);
+    if (!hasValidPartLengths(parts, [4, 2, 2])) return;
+    var _parts$map = parts.map(Number),
+      year = _parts$map[0],
+      month = _parts$map[1],
+      day = _parts$map[2];
+    if (!isValidYear(year) || !isValidMonth(month) || day < 1 || day > getDaysInMonth(year, month)) return;
+    return {
+      year: year,
+      month: month,
+      day: day
+    };
+  };
   var isValidDateString = function isValidDateString(jdp, str) {
-    if (!str) {
-      return false;
-    }
-    return hasValidPartLengths(getDatePartsFromString(jdp, str), [4, 2, 2]);
+    return !!parseDate(jdp, str);
+  };
+  var parseDateOnly = function parseDateOnly(jdp, str) {
+    return str.length === getDateStringLength(jdp) ? parseDate(jdp, str) : void 0;
   };
   var isValidTimeString = function isValidTimeString(jdp, str) {
-    if (!str) {
-      return false;
-    }
+    if (!str) return false;
     return isValidTimeParts(getTimePartsFromString(jdp, str), jdp.options.hasSecond);
   };
-  var getConvertedValue = function getConvertedValue(jdp) {
+  var getConvertedValue = function getConvertedValue(jdp, selection) {
     var _jdp$input;
     var value = (_jdp$input = jdp.input) == null ? void 0 : _jdp$input.value;
-    if (!value) {
-      return "";
-    }
+    if (!value) return "";
     if (jdp.options.targetValueType) {
-      if ((jdp.options.mode || "single") !== "single") {
-        var selectedDates = getSelectedDatesFromString(jdp, value);
-        if (jdp.options.targetValueType === "gregorian") {
-          var gregorianDates = selectedDates.map(function (date) {
-            return _extend(date, toGregorian(date.year, date.month, date.day));
-          });
-          return getDateSelectionValueString(jdp, gregorianDates, true);
-        }
+      if (isMultiDateMode(jdp)) {
+        if (jdp.options.targetValueType === "gregorian") return getDateSelectionValueString(jdp, (selection != null ? selection : getSelectedDatesFromString(jdp, value)).map(function (date) {
+          return toGregorian(date.year, date.month, date.day);
+        }), true);
         return value;
       }
       var normalValue = getValueObjectFromString(jdp, value);
-      if (jdp.options.targetValueType === "gregorian") {
-        var gregorianValue = toGregorian(normalValue.year, normalValue.month, normalValue.day);
-        return getDateValueStringFromValueObjectWithSep(jdp, _extend(normalValue, gregorianValue), true);
-      }
+      if (jdp.options.targetValueType === "gregorian") return getDateValueStringFromValueObjectWithSep(jdp, _extend(normalValue, toGregorian(normalValue.year, normalValue.month, normalValue.day)), true);
     }
     return value;
   };
-  var NAMESPACE = "jdp";
-  var DIV_NAMESPACE = "div." + NAMESPACE;
-  var CONTAINER_ELEMENT_QUERY = NAMESPACE + "-container";
-  var OVERLAY_ELEMENT_QUERY = NAMESPACE + "-overlay";
-  var YEARS_ELEMENT_QUERY = DIV_NAMESPACE + "-years";
-  var YEAR_ELEMENT_QUERY = DIV_NAMESPACE + "-year";
-  var MONTHS_ELEMENT_QUERY = DIV_NAMESPACE + "-months";
-  var MONTH_ELEMENT_QUERY = DIV_NAMESPACE + "-month";
-  var DAYS_ELEMENT_QUERY = DIV_NAMESPACE + "-days";
-  var DAYS_HEADER_ELEMENT_QUERY = DIV_NAMESPACE + "-days-header";
-  var DAY_ELEMENT_QUERY = DIV_NAMESPACE + "-day";
-  var DAY_NOT_IN_MONTH_ELEMENT_QUERY = DIV_NAMESPACE + "-day.not-in-month";
-  var DAY_DISABLED_ELEMENT_QUERY = DIV_NAMESPACE + "-day.disabled-day";
-  var DAY_DISABLED_NOT_IN_MONTH_ELEMENT_QUERY = DAY_NOT_IN_MONTH_ELEMENT_QUERY + ".disabled-day";
-  var DAY_NAME_ELEMENT_QUERY = DIV_NAMESPACE + "-day-name";
-  var PLUS_ICON_ELEMENT_QUERY = DIV_NAMESPACE + "-icon-plus";
-  var MINUS_ICON_ELEMENT_QUERY = DIV_NAMESPACE + "-icon-minus";
-  var FOOTER_ELEMENT_QUERY = DIV_NAMESPACE + "-footer";
-  var TODAY_BUTTON_ELEMENT_QUERY = DIV_NAMESPACE + "-btn-today";
-  var EMPTY_BUTTON_ELEMENT_QUERY = DIV_NAMESPACE + "-btn-empty";
-  var CLOSE_BUTTON_ELEMENT_QUERY = DIV_NAMESPACE + "-btn-close";
-  var FOOTER_TIME_ELEMENT_QUERY = DIV_NAMESPACE + "-time-container";
-  var TIME_DROPDOWN_PARENT_ELEMENT_QUERY = DIV_NAMESPACE + "-time";
+  // src/constants.ts
+  var CONTAINER_ELEMENT_QUERY = "jdp-container";
+  var OVERLAY_ELEMENT_QUERY = "jdp-overlay";
+  var YEARS_ELEMENT_QUERY = "div.jdp-years";
+  var YEAR_ELEMENT_QUERY = "div.jdp-year";
+  var MONTHS_ELEMENT_QUERY = "div.jdp-months";
+  var MONTH_ELEMENT_QUERY = "div.jdp-month";
+  var DAYS_ELEMENT_QUERY = "div.jdp-days";
+  var DAYS_HEADER_ELEMENT_QUERY = "div.jdp-days-header";
+  var DAY_ELEMENT_QUERY = "div.jdp-day";
+  var DAY_NOT_IN_MONTH_ELEMENT_QUERY = "div.jdp-day.not-in-month";
+  var DAY_DISABLED_ELEMENT_QUERY = "div.jdp-day.disabled-day";
+  var DAY_DISABLED_NOT_IN_MONTH_ELEMENT_QUERY = "div.jdp-day.not-in-month.disabled-day";
+  var DAY_NAME_ELEMENT_QUERY = "div.jdp-day-name";
+  var PLUS_ICON_ELEMENT_QUERY = "div.jdp-icon-plus";
+  var MINUS_ICON_ELEMENT_QUERY = "div.jdp-icon-minus";
+  var FOOTER_ELEMENT_QUERY = "div.jdp-footer";
+  var TODAY_BUTTON_ELEMENT_QUERY = "div.jdp-btn-today";
+  var EMPTY_BUTTON_ELEMENT_QUERY = "div.jdp-btn-empty";
+  var CLOSE_BUTTON_ELEMENT_QUERY = "div.jdp-btn-close";
+  var FOOTER_TIME_ELEMENT_QUERY = "div.jdp-time-container";
+  var TIME_DROPDOWN_PARENT_ELEMENT_QUERY = "div.jdp-time";
   var SELECTED_CLASS_NAME = "selected";
   var TODAY_CLASS_NAME = "today";
   var LAST_WEEK_CLASS_NAME = "last-week";
@@ -493,27 +478,24 @@
   var RANGE_START_CLASS_NAME = "range-start";
   var RANGE_END_CLASS_NAME = "range-end";
   var IN_RANGE_CLASS_NAME = "in-range";
-  var EVENT_CHANGE_INPUT_STR = NAMESPACE + ":change";
+  var EVENT_CHANGE_INPUT_STR = "jdp:change";
   var EVENT_CHANGE_MONTH_DROPDOWN_STR = "change";
   var EVENT_CHANGE_TIME_DROPDOWN_STR = EVENT_CHANGE_MONTH_DROPDOWN_STR;
   var EVENT_CHANGE_YEAR_INPUT_STR = "keyup change";
   var EVENT_CLICK_STR = "click";
   var EVENT_FOCUS_STR = "focusin";
   var EVENT_KEYDOWN_STR = "keydown";
-  var MIN_MAX_TODAY_SETTING = "today";
-  var OPTION_ATTR_SETTING = "attr";
-  var DATA_JDP = "data-jdp-";
-  var INIT_DATE_ATTR_NAME = DATA_JDP + "init-date";
-  var MAX_DATE_ATTR_NAME = DATA_JDP + "max-date";
-  var MIN_DATE_ATTR_NAME = DATA_JDP + "min-date";
-  var MAX_TIME_ATTR_NAME = DATA_JDP + "max-time";
-  var MIN_TIME_ATTR_NAME = DATA_JDP + "min-time";
-  var TARGET_VALUE_INPUT_ATTR_NAME = DATA_JDP + "target-value-input";
-  var TARGET_VALUE_TYPE_ATTR_NAME = DATA_JDP + "target-value-type";
-  var MODE_ATTR_NAME = DATA_JDP + "mode";
-  var HAS_SECOND_ATTR_NAME = DATA_JDP + "has-second";
-  var ONLY_DATE_ATTR_SETTING_MAX_ATTR_NAME = DATA_JDP + "only-date";
-  var ONLY_TIME_ATTR_SETTING_MAX_ATTR_NAME = DATA_JDP + "only-time";
+  var INIT_DATE_ATTR_NAME = "data-jdp-init-date";
+  var MAX_DATE_ATTR_NAME = "data-jdp-max-date";
+  var MIN_DATE_ATTR_NAME = "data-jdp-min-date";
+  var MAX_TIME_ATTR_NAME = "data-jdp-max-time";
+  var MIN_TIME_ATTR_NAME = "data-jdp-min-time";
+  var TARGET_VALUE_INPUT_ATTR_NAME = "data-jdp-target-value-input";
+  var TARGET_VALUE_TYPE_ATTR_NAME = "data-jdp-target-value-type";
+  var MODE_ATTR_NAME = "data-jdp-mode";
+  var HAS_SECOND_ATTR_NAME = "data-jdp-has-second";
+  var ONLY_DATE_ATTR_SETTING_MAX_ATTR_NAME = "data-jdp-only-date";
+  var ONLY_TIME_ATTR_SETTING_MAX_ATTR_NAME = "data-jdp-only-time";
   var DEFAULT_DAYS = ["ش", "ی", "د", "س", "چ", "پ", "ج"];
   var DEFAULT_MONTHS = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"];
   var DEFAULT_SEPARATOR_CHARS = {
@@ -538,35 +520,38 @@
   };
   var TIME_ATTR_OPTION_NAMES = ["minTime", "maxTime"];
   var SELECTION_MODE_NAMES = ["single", "range", "multiple"];
-  var DEFAULT_RANGE_SEPARATOR = " - ";
-  var DEFAULT_MULTIPLE_SEPARATOR = ", ";
-  var DEFAULT_PLUS_HTML = '<svg viewBox="0 0 1024 1024"><g><path d="M810 554h-256v256h-84v-256h-256v-84h256v-256h84v256h256v84z"></path></g></svg>';
-  var DEFAULT_MINUS_HTML = '<svg viewBox="0 0 1024 1024"><g><path d="M810 554h-596v-84h596v84z"></path></g></svg>';
+  var DEFAULT_PLUS_HTML = "<svg viewBox=\"0 0 1024 1024\"><g><path d=\"M810 554h-256v256h-84v-256h-256v-84h256v-256h84v256h256v84z\"></path></g></svg>";
+  var DEFAULT_MINUS_HTML = "<svg viewBox=\"0 0 1024 1024\"><g><path d=\"M810 554h-596v-84h596v84z\"></path></g></svg>";
   var STYLE_VISIBILITY_VISIBLE = "visible";
   var STYLE_VISIBILITY_HIDDEN = "hidden";
   var STYLE_DISPLAY_BLOCK = "block";
   var STYLE_DISPLAY_HIDDEN = "none";
   var STYLE_POSITION_FIXED = "fixed";
+  // src/utils/dom.ts
+  var isConnected = function isConnected(element) {
+    var _element$isConnected;
+    return !!element && ((_element$isConnected = element.isConnected) != null ? _element$isConnected : document.documentElement.contains(element));
+  };
+  var getModalOrBody = function getModalOrBody(input) {
+    var selector = "dialog[open], [aria-modal=\"true\"]";
+    if (input.closest) return input.closest(selector) || document.body;
+    for (var parent = input.parentElement; parent; parent = parent.parentElement) if (parent.matches(selector)) return parent;
+    return document.body;
+  };
   var _getScrollParent = function getScrollParent(node) {
-    if (["html", "body", "#document"].indexOf((node.nodeName || "").toLowerCase()) >= 0) {
-      return window;
-    }
+    if (["html", "body", "#document"].indexOf((node.nodeName || "").toLowerCase()) >= 0) return window;
     if (node instanceof HTMLElement) {
       var _window$getComputedSt = window.getComputedStyle(node),
         overflow = _window$getComputedSt.overflow,
         overflowX = _window$getComputedSt.overflowX,
         overflowY = _window$getComputedSt.overflowY;
-      if (/auto|scroll|overlay/.test(overflow + overflowY + overflowX)) {
-        return node;
-      }
+      if (/auto|scroll|overlay/.test(overflow + overflowY + overflowX)) return node;
     }
     return _getScrollParent(node.parentNode);
   };
   var getEventTarget = function getEventTarget(event) {
     try {
-      if (isFunction(event.composedPath)) {
-        return event.composedPath()[0];
-      }
+      if (isFunction(event.composedPath)) return event.composedPath()[0];
       return event.target;
     } catch (error) {
       return event.target;
@@ -574,9 +559,7 @@
   };
   var containsDom = function containsDom(parent, event) {
     var path = event.path || event.composedPath && event.composedPath() || false;
-    if (!path) {
-      return parent.outerHTML.indexOf(event.target.outerHTML) > -1;
-    }
+    if (!path) return parent.outerHTML.indexOf(event.target.outerHTML) > -1;
     return path.indexOf(parent) !== -1;
   };
   var createEvent = function createEvent(name) {
@@ -587,19 +570,23 @@
   var triggerEvent = function triggerEvent(elm, event) {
     if (!elm) return;
     elm.dispatchEvent(createEvent(event));
-    {
+    if (event === "jdp:change") {
       elm.dispatchEvent(createEvent("change"));
       elm.dispatchEvent(createEvent("input"));
     }
   };
   var addListenerMulti = function addListenerMulti(element, eventNames, listener) {
     var events = eventNames.split(" ");
-    for (var i = 0, iLen = events.length; i < iLen; i++) {
-      element.addEventListener(events[i], listener, false);
-    }
+    for (var i = 0, iLen = events.length; i < iLen; i++) element.addEventListener(events[i], listener, false);
   };
   var setInnerHTML = function setInnerHTML(element, html) {
     element.innerHTML = html;
+  };
+  var resolveParent = function resolveParent(parent) {
+    if (!isString(parent)) return parent;
+    var element = document.querySelector(parent);
+    if (!element) throw new Error("Parent element not found: " + parent);
+    return element;
   };
   var createElement = function createElement(tag, parent, eventNames, event, content, contentMode) {
     if (contentMode === void 0) {
@@ -609,27 +596,11 @@
     tag = splits.shift() || "div";
     var className = splits;
     var element = window.document.createElement(tag);
-    if (isString(parent)) {
-      var parentElement = window.document.querySelector(parent);
-      if (!parentElement) {
-        throw new Error("Parent element not found: " + parent);
-      }
-      parentElement.appendChild(element);
-    } else {
-      parent.appendChild(element);
-    }
-    if (className.length) {
-      element.className = className.join(" ");
-    }
-    if (eventNames && event) {
-      addListenerMulti(element, eventNames, event);
-    }
+    resolveParent(parent).appendChild(element);
+    if (className.length) element.className = className.join(" ");
+    if (eventNames && event) addListenerMulti(element, eventNames, event);
     if (!isUndefined(content)) {
-      if (contentMode === "html") {
-        setInnerHTML(element, content);
-      } else {
-        element.textContent = content;
-      }
+      if (contentMode === "html") setInnerHTML(element, content);else element.textContent = content;
     }
     return element;
   };
@@ -639,91 +610,35 @@
     });
     return data;
   };
-  var getArrayNumbersStringTo = function getArrayNumbersStringTo(min, max, increment) {
-    var items = [];
-    if (!increment || increment <= 0) {
-      increment = 1;
-    }
-    for (var i = min; i <= max; i += increment) items.push(addLeadingZero(i));
-    return items;
-  };
+  // src/timePickerDraw.ts
   var getSelectedTimePart = function getSelectedTimePart(event) {
     return Number(event.target.value);
   };
-  var getMinTime = function getMinTime(jdp) {
-    return _extend({
-      hour: 0,
-      minute: 0,
-      second: 0
-    }, jdp.options.minTime || {});
-  };
-  var getMaxTime = function getMaxTime(jdp) {
-    return _extend({
-      hour: 23,
-      minute: 59,
-      second: 59
-    }, jdp.options.maxTime || {});
-  };
-  var getMinuteItems = function getMinuteItems(jdp, minTime, maxTime) {
-    if (minTime.hour === maxTime.hour) {
-      return getArrayNumbersStringTo(minTime.minute, maxTime.minute, jdp.options.minuteIncrement);
-    }
-    if (jdp.initTime.hour === minTime.hour) {
-      return getArrayNumbersStringTo(minTime.minute, 59, jdp.options.minuteIncrement);
-    }
-    if (jdp.initTime.hour === maxTime.hour) {
-      return getArrayNumbersStringTo(0, maxTime.minute, jdp.options.minuteIncrement);
-    }
-    return getArrayNumbersStringTo(0, 59, jdp.options.minuteIncrement);
-  };
-  var getSecondItems = function getSecondItems(jdp, minTime, maxTime) {
-    if (minTime.hour === maxTime.hour && minTime.minute === maxTime.minute) {
-      return getArrayNumbersStringTo(minTime.second, maxTime.second);
-    }
-    if (jdp.initTime.hour === minTime.hour && jdp.initTime.minute === minTime.minute) {
-      return getArrayNumbersStringTo(minTime.second, 59);
-    }
-    if (jdp.initTime.hour === maxTime.hour && jdp.initTime.minute === maxTime.minute) {
-      return getArrayNumbersStringTo(0, maxTime.second);
-    }
-    return getArrayNumbersStringTo(0, 59);
-  };
   var timeDropdownRender = function timeDropdownRender(jdp, timePickerContainer, type) {
-    var getItemForType = function getItemForType() {
-      var minTime = getMinTime(jdp);
-      var maxTime = getMaxTime(jdp);
-      if (type === "hour") {
-        return getArrayNumbersStringTo(minTime.hour, maxTime.hour, jdp.options.hourIncrement);
-      }
-      if (type === "minute") {
-        return getMinuteItems(jdp, minTime, maxTime);
-      }
-      return getSecondItems(jdp, minTime, maxTime);
-    };
-    var container = createElement(TIME_DROPDOWN_PARENT_ELEMENT_QUERY, timePickerContainer);
-    var dropdownContainer = createElement("select", container, EVENT_CHANGE_TIME_DROPDOWN_STR, function (event) {
-      var _normalizeMinMaxTime;
-      jdp.setValue(normalizeMinMaxTime(jdp, jdp.initTime, (_normalizeMinMaxTime = {}, _normalizeMinMaxTime[type] = getSelectedTimePart(event), _normalizeMinMaxTime)));
+    var dropdownContainer = createElement("select", createElement(TIME_DROPDOWN_PARENT_ELEMENT_QUERY, timePickerContainer), EVENT_CHANGE_TIME_DROPDOWN_STR, function (event) {
+      var _jdp$setValue;
+      jdp.setValue((_jdp$setValue = {}, _jdp$setValue[type] = getSelectedTimePart(event), _jdp$setValue));
     });
     dropdownContainer.tabIndex = -1;
-    var items = getItemForType();
-    for (var i = 0; i < items.length; i++) {
-      var currentItem = items[i];
+    var _getTimePartRange2 = getTimePartRange(jdp, jdp.initTime, type),
+      min = _getTimePartRange2.min,
+      max = _getTimePartRange2.max,
+      step = _getTimePartRange2.step;
+    for (var i = min; i <= max; i += step) {
+      var currentItem = addLeadingZero(i);
       var optionElement = createElement("option", dropdownContainer);
-      optionElement.value = currentItem.toString();
+      optionElement.value = currentItem;
       optionElement.text = toPersianDigitsIfNeeded(currentItem, jdp.options.persianDigits).toString();
-      optionElement.selected = parseInt(currentItem) === Number(jdp.getValue[type] || jdp.initTime[type]);
+      optionElement.selected = i === jdp.initTime[type];
     }
   };
   var renderTimePicker = function renderTimePicker(jdp) {
-    var elementQuery = FOOTER_TIME_ELEMENT_QUERY + (jdp.options.time && !jdp.options.date ? ".jdp-only-time" : "");
-    var timePickerContainer = createElement(elementQuery, jdp.dpContainer);
-    if (jdp.options.hasSecond) {
-      timeDropdownRender(jdp, timePickerContainer, "second");
-    }
+    var timePickerContainer = createElement(FOOTER_TIME_ELEMENT_QUERY + (jdp.options.time && !jdp.options.date ? ".jdp-only-time" : ""), jdp.dpContainer);
+    if (jdp.options.hasSecond) timeDropdownRender(jdp, timePickerContainer, "second");
     timeDropdownRender(jdp, timePickerContainer, "minute");
     timeDropdownRender(jdp, timePickerContainer, "hour");
   };
+  // src/datePickerDraw.ts
   var getLastWeekClassIfNecessary = function getLastWeekClassIfNecessary(dayOfWeek) {
     return dayOfWeek === 6 ? "." + LAST_WEEK_CLASS_NAME + "." + HOLIDAY_CLASS_NAME : "";
   };
@@ -737,74 +652,68 @@
   var getSelectionClassName = function getSelectionClassName(jdp, dayOptions) {
     var dayDate = getDateFromDayOptions(dayOptions);
     var mode = jdp.options.mode || "single";
-    if (mode === "single") {
-      return jdp.inputValue.day === dayOptions.day && jdp.inputValue.year === dayOptions.year && jdp.inputValue.month === dayOptions.month ? "." + SELECTED_CLASS_NAME : "";
-    }
+    if (mode === "single") return jdp.inputValue.day === dayOptions.day && jdp.inputValue.year === dayOptions.year && jdp.inputValue.month === dayOptions.month ? "." + SELECTED_CLASS_NAME : "";
     if (mode === "multiple") {
-      for (var i = 0; i < jdp.selectedDates.length; i++) {
-        if (areSameDates(dayDate, jdp.selectedDates[i])) return "." + SELECTED_CLASS_NAME;
-      }
+      for (var i = 0; i < jdp.selectedDates.length; i++) if (areSameDates(dayDate, jdp.selectedDates[i])) return "." + SELECTED_CLASS_NAME;
       return "";
     }
     if (!jdp.selectedDates.length) return "";
-    if (areSameDates(dayDate, jdp.selectedDates[0])) return "." + SELECTED_CLASS_NAME + "." + RANGE_START_CLASS_NAME;
+    if (areSameDates(dayDate, jdp.selectedDates[0])) return "." + SELECTED_CLASS_NAME + "." + RANGE_START_CLASS_NAME + (jdp.selectedDates.length === 1 || areSameDates(dayDate, jdp.selectedDates[1]) ? ".range-single" : "");
     if (jdp.selectedDates.length === 2 && areSameDates(dayDate, jdp.selectedDates[1])) return "." + SELECTED_CLASS_NAME + "." + RANGE_END_CLASS_NAME;
     if (jdp.selectedDates.length === 2 && isDateInRange(dayDate, jdp.selectedDates[0], jdp.selectedDates[1])) return "." + IN_RANGE_CLASS_NAME;
     return "";
   };
-  var createElementPlusMinus = function createElementPlusMinus(jdp, container, isYear, mode) {
-    var _jdp$options$maxDate2, _jdp$options$maxDate3, _jdp$options$minDate2, _jdp$options$minDate3;
+  var enableRangePreview = function enableRangePreview(grid, start) {
+    var anchor = getDateNumber(start);
+    var preview = function preview(end) {
+      var first = Math.min(anchor, end);
+      var last = Math.max(anchor, end);
+      for (var i = 0; i < grid.children.length; i++) {
+        var cell = grid.children[i];
+        var date = getDateNumber(cell);
+        if (first === last || date < first || date > last) cell.removeAttribute("data-jdp-preview");else cell.setAttribute("data-jdp-preview", date === first ? "start" : date === last ? "end" : "middle");
+      }
+    };
+    grid.addEventListener("pointerover", function (event) {
+      var cell = event.target;
+      if (event.pointerType === "touch" || cell.parentElement !== grid) return;
+      preview(cell.classList.contains("disabled-day") ? anchor : getDateNumber(cell));
+    });
+    grid.addEventListener("pointerleave", function () {
+      return preview(anchor);
+    });
+  };
+  var createElementPlusMinus = function createElementPlusMinus(jdp, container, isYear, mode, bounds) {
     var isPlus = mode === "PLUS";
-    var className = "";
     var elementQuery = isPlus ? PLUS_ICON_ELEMENT_QUERY : MINUS_ICON_ELEMENT_QUERY;
-    var isMaxYear = isPlus && ((_jdp$options$maxDate2 = jdp.options.maxDate) == null ? void 0 : _jdp$options$maxDate2.year) === jdp.initDate.year;
-    var isMaxMonth = isPlus && ((_jdp$options$maxDate3 = jdp.options.maxDate) == null ? void 0 : _jdp$options$maxDate3.month) === jdp.initDate.month;
-    var isMinYear = !isPlus && ((_jdp$options$minDate2 = jdp.options.minDate) == null ? void 0 : _jdp$options$minDate2.year) === jdp.initDate.year;
-    var isMinMonth = !isPlus && ((_jdp$options$minDate3 = jdp.options.minDate) == null ? void 0 : _jdp$options$minDate3.month) === jdp.initDate.month;
+    var limit = isPlus ? bounds.maxDate : bounds.minDate;
     var html = isPlus ? jdp.options.plusHtml : jdp.options.minusHtml;
     var event = function event() {
       if (isYear) {
         if (isPlus) jdp.increaseYear();else jdp.decreaseYear();
-      } else {
-        if (isPlus) jdp.increaseMonth();else jdp.decreaseMonth();
-      }
+      } else if (isPlus) jdp.increaseMonth();else jdp.decreaseMonth();
     };
-    if (isYear) {
-      if (isMaxYear || isMinYear) {
-        className = DISABLE_CLASS_NAME;
-      }
-    } else {
-      if (isMaxYear && isMaxMonth || isMinYear && isMinMonth) {
-        className = DISABLE_CLASS_NAME;
-      }
-    }
-    createElement(elementQuery + "." + className, container, EVENT_CLICK_STR, event, html, "html");
-  };
-  var createElementPlus = function createElementPlus(jdp, container, isYear) {
-    createElementPlusMinus(jdp, container, isYear, "PLUS");
-  };
-  var createElementMinus = function createElementMinus(jdp, container, isYear) {
-    createElementPlusMinus(jdp, container, isYear, "MINUS");
+    var disabled = (limit == null ? void 0 : limit.year) === jdp.initDate.year && (isYear || limit.month === jdp.initDate.month);
+    createElement(elementQuery + (disabled ? "." + DISABLE_CLASS_NAME : ""), container, EVENT_CLICK_STR, disabled ? void 0 : event, html, "html");
   };
   var getInputValue = function getInputValue(event) {
     return event.target.value;
   };
-  var renderYear = function renderYear(jdp) {
+  var renderYear = function renderYear(jdp, bounds) {
     var _jdp$options$useDropd;
     var yearsContainer = createElement(YEARS_ELEMENT_QUERY, jdp.dpContainer);
-    createElementPlus(jdp, yearsContainer, true);
+    createElementPlusMinus(jdp, yearsContainer, true, "PLUS", bounds);
     var yearContainer = createElement(YEAR_ELEMENT_QUERY, yearsContainer);
-    createElementMinus(jdp, yearsContainer, true);
+    createElementPlusMinus(jdp, yearsContainer, true, "MINUS", bounds);
     var useDropdownYears = (_jdp$options$useDropd = jdp.options.useDropdownYears) != null ? _jdp$options$useDropd : jdp.options.useDropDownYears;
-    var yearInputTagName = useDropdownYears ? "select" : "input";
-    var yearInput = createElement(yearInputTagName, yearContainer, EVENT_CHANGE_YEAR_INPUT_STR, function (event) {
+    var yearInput = createElement(useDropdownYears ? "select" : "input", yearContainer, EVENT_CHANGE_YEAR_INPUT_STR, function (event) {
       var year = Number(getInputValue(event));
       if (year < 1e3 || year > 2e3) return;
       jdp.yearChange(year);
     });
     if (useDropdownYears) {
       yearInput.setAttribute("tabindex", "-1");
-      var validYears = getValidYears(jdp);
+      var validYears = getValidYears(jdp.initDate.year, bounds);
       for (var i = validYears.min; i <= validYears.max; i++) {
         var optionElement = createElement("option", yearInput);
         optionElement.value = i.toString();
@@ -817,16 +726,16 @@
       yearInput.type = "number";
     }
   };
-  var renderMonths = function renderMonths(jdp) {
+  var renderMonths = function renderMonths(jdp, bounds) {
     var monthsContainer = createElement(MONTHS_ELEMENT_QUERY, jdp.dpContainer);
-    createElementPlus(jdp, monthsContainer, false);
+    createElementPlusMinus(jdp, monthsContainer, false, "PLUS", bounds);
     var monthContainer = createElement(MONTH_ELEMENT_QUERY, monthsContainer);
-    createElementMinus(jdp, monthsContainer, false);
+    createElementPlusMinus(jdp, monthsContainer, false, "MINUS", bounds);
     var monthDropdownContainer = createElement("select", monthContainer, EVENT_CHANGE_MONTH_DROPDOWN_STR, function (event) {
       jdp.monthChange(Number(getInputValue(event)));
     });
     monthDropdownContainer.tabIndex = -1;
-    var months = getValidMonths(jdp);
+    var months = getValidMonths(jdp.initDate.year, bounds);
     var monthsName = jdp.options.months;
     for (var i = 0; i < months.length; i++) {
       var optionElement = createElement("option", monthDropdownContainer);
@@ -835,18 +744,13 @@
       optionElement.selected = months[i] === jdp.initDate.month;
     }
   };
-  var renderDays = function renderDays(jdp) {
+  var renderDays = function renderDays(jdp, bounds) {
     var daysHeaderContainer = createElement(DAYS_HEADER_ELEMENT_QUERY, jdp.dpContainer);
     var daysContainer = createElement(DAYS_ELEMENT_QUERY, jdp.dpContainer);
-    for (var i = 0; i < 7; i++) {
-      createElement(DAY_NAME_ELEMENT_QUERY + getLastWeekClassIfNecessary(i), daysHeaderContainer, void 0, void 0, toPersianDigitsIfNeeded(jdp.options.days[i], jdp.options.persianDigits).toString());
-    }
+    if (jdp.options.mode === "range" && jdp.selectedDates.length === 1) enableRangePreview(daysContainer, jdp.selectedDates[0]);
+    for (var i = 0; i < 7; i++) createElement(DAY_NAME_ELEMENT_QUERY + getLastWeekClassIfNecessary(i), daysHeaderContainer, void 0, void 0, toPersianDigitsIfNeeded(jdp.options.days[i], jdp.options.persianDigits).toString());
     var setDefaultOptions = function setDefaultOptions(opt) {
-      if (!opt.day || opt.inBeforeMonth) {
-        opt.day = 1;
-      } else {
-        opt.day += 1;
-      }
+      if (!opt.day || opt.inBeforeMonth) opt.day = 1;else opt.day += 1;
       opt.inBeforeMonth = false;
       opt.inAfterMonth = false;
       opt.isValid = false;
@@ -859,6 +763,7 @@
       return opt;
     };
     var dayOptions = setDefaultOptions({});
+    var today = jdp.today;
     var daysInMonth = getDaysInMonth(dayOptions.year, dayOptions.month);
     var startWeekDayInMonth = dayOptions.weekDay;
     var maxDaysInCalendar = 7 * Math.ceil((startWeekDayInMonth + daysInMonth) / 7) - 1;
@@ -866,8 +771,7 @@
     var afterMonthNumber = dayOptions.month === 12 ? 1 : dayOptions.month + 1;
     var beforeMonthYearNumber = beforeMonthNumber === 12 ? dayOptions.year - 1 : dayOptions.year;
     var afterMonthYearNumber = afterMonthNumber === 1 ? dayOptions.year + 1 : dayOptions.year;
-    var beforeMonthDays = dayOptions.month === 1 ? getDaysInMonth(dayOptions.year - 1, beforeMonthNumber) : getDaysInMonth(dayOptions.year, beforeMonthNumber);
-    var beforeDayInMonth = beforeMonthDays - startWeekDayInMonth;
+    var beforeDayInMonth = (dayOptions.month === 1 ? getDaysInMonth(dayOptions.year - 1, beforeMonthNumber) : getDaysInMonth(dayOptions.year, beforeMonthNumber)) - startWeekDayInMonth;
     var afterDayInMonth = 0;
     var _loop = function _loop() {
       dayOptions.inBeforeMonth = dayOptions.day <= startWeekDayInMonth && _i < startWeekDayInMonth;
@@ -886,103 +790,69 @@
         }
         dayOptions.weekDay = getWeekDay(dayOptions.year, dayOptions.month, dayOptions.day);
       }
-      dayOptions.isValid = isValidDate(jdp, dayOptions.year, dayOptions.month, dayOptions.day);
+      dayOptions.isValid = isValidDate(bounds, dayOptions);
       dayOptions.className = getLastWeekClassIfNecessary(getWeekDay(dayOptions.year, dayOptions.month, dayOptions.day));
       dayOptions.className += getSelectionClassName(jdp, dayOptions);
-      if (jdp.today.day === dayOptions.day && jdp.today.year === dayOptions.year && jdp.today.month === dayOptions.month) {
-        dayOptions.className += "." + TODAY_CLASS_NAME;
-      }
+      if (areSameDates(today, dayOptions)) dayOptions.className += "." + TODAY_CLASS_NAME;
+      var cell = _extends({}, dayOptions);
       if (isFunction(jdp.options.dayRendering)) {
-        _extend(dayOptions, jdp.options.dayRendering(dayOptions, jdp.input));
+        var changes = jdp.options.dayRendering(cell, jdp.input);
+        if (changes && changes !== cell) _extend(cell, changes);
       }
-      if (dayOptions.isHoliday || dayOptions.isHollyDay) {
-        dayOptions.className += "." + HOLIDAY_CLASS_NAME;
-      }
-      var query = dayOptions.isValid ? DAY_ELEMENT_QUERY : DAY_DISABLED_ELEMENT_QUERY;
-      if (dayOptions.inBeforeMonth || dayOptions.inAfterMonth) {
+      if (cell.isHoliday || cell.isHollyDay) cell.className += "." + HOLIDAY_CLASS_NAME;
+      var query = cell.isValid ? DAY_ELEMENT_QUERY : DAY_DISABLED_ELEMENT_QUERY;
+      if (cell.inBeforeMonth || cell.inAfterMonth) {
         query = DAY_NOT_IN_MONTH_ELEMENT_QUERY;
-        if (!dayOptions.isValid) {
-          query = DAY_DISABLED_NOT_IN_MONTH_ELEMENT_QUERY;
-        }
+        if (!cell.isValid) query = DAY_DISABLED_NOT_IN_MONTH_ELEMENT_QUERY;
       }
-      var dayContainer = createElement(query + dayOptions.className, daysContainer, void 0, void 0, toPersianDigitsIfNeeded(dayOptions.day, jdp.options.persianDigits).toString());
-      dayContainer.day = dayOptions.day;
-      dayContainer.month = dayOptions.month;
-      dayContainer.year = dayOptions.year;
-      if (dayOptions.isValid) {
-        dayContainer.addEventListener(EVENT_CLICK_STR, function () {
-          jdp.setValue({
-            year: dayContainer.year,
-            month: dayContainer.month,
-            day: dayContainer.day
-          });
+      var dayContainer = createElement(query + cell.className, daysContainer, void 0, void 0, toPersianDigitsIfNeeded(cell.day, jdp.options.persianDigits).toString());
+      dayContainer.day = cell.day;
+      dayContainer.month = cell.month;
+      dayContainer.year = cell.year;
+      if (cell.isValid) dayContainer.addEventListener(EVENT_CLICK_STR, function () {
+        jdp.setValue({
+          year: dayContainer.year,
+          month: dayContainer.month,
+          day: dayContainer.day
         });
-      }
+      });
       setDefaultOptions(dayOptions);
     };
     for (var _i = 0; _i <= maxDaysInCalendar; _i++) {
       _loop();
     }
   };
-  var renderDatePicker = function renderDatePicker(jdp) {
-    renderYear(jdp);
-    renderMonths(jdp);
-    renderDays(jdp);
+  var renderDatePicker = function renderDatePicker(jdp, bounds) {
+    renderYear(jdp, bounds);
+    renderMonths(jdp, bounds);
+    renderDays(jdp, bounds);
   };
-  var renderFooter = function renderFooter(jdp) {
+  // src/draw.ts
+  var renderFooter = function renderFooter(jdp, bounds) {
     var _jdp$input2;
     var footerContainer = createElement(FOOTER_ELEMENT_QUERY, jdp.dpContainer, void 0, void 0, void 0);
-    if (jdp.options.showTodayBtn && jdp.options.date) {
-      var isActiveToday = isValidDateToday(jdp);
-      createElement(TODAY_BUTTON_ELEMENT_QUERY + (isActiveToday ? "" : ".disabled-btn"), footerContainer, EVENT_CLICK_STR, function () {
-        if (isActiveToday) jdp.setValue(jdp.today);
-      }, "امروز");
-    }
-    if (!jdp.options.date && jdp.options.time && (!((_jdp$input2 = jdp.input) != null && _jdp$input2.value) || !!jdp.options.showSelectTimeBtnAlways)) {
-      createElement(TODAY_BUTTON_ELEMENT_QUERY, footerContainer, EVENT_CLICK_STR, function () {
-        jdp.setValue(jdp.initTime);
-        jdp.hide();
-      }, "انتخاب");
-    }
-    if (jdp.options.showEmptyBtn) {
-      createElement(EMPTY_BUTTON_ELEMENT_QUERY, footerContainer, EVENT_CLICK_STR, function () {
-        jdp.cleanValue();
-        if (jdp.options.hideAfterChange) jdp.hide();
-      }, "خالی");
-    }
-    if (jdp.options.showCloseBtn) {
-      createElement(CLOSE_BUTTON_ELEMENT_QUERY, footerContainer, EVENT_CLICK_STR, function () {
-        jdp.hide();
-      }, "بستن");
-    }
+    if (jdp.options.showTodayBtn && jdp.options.date) createElement(TODAY_BUTTON_ELEMENT_QUERY + (isValidDate(bounds, jdp.today) ? "" : ".disabled-btn"), footerContainer, EVENT_CLICK_STR, function () {
+      var today = jdp.today;
+      if (isValidDate(readDateBounds(jdp), today)) jdp.setValue(today);else jdp._draw();
+    }, "امروز");
+    if (!jdp.options.date && jdp.options.time && (!((_jdp$input2 = jdp.input) != null && _jdp$input2.value) || !!jdp.options.showSelectTimeBtnAlways)) createElement(TODAY_BUTTON_ELEMENT_QUERY, footerContainer, EVENT_CLICK_STR, function () {
+      jdp.setValue(jdp.initTime, true);
+    }, "انتخاب");
+    if (jdp.options.showEmptyBtn) createElement(EMPTY_BUTTON_ELEMENT_QUERY, footerContainer, EVENT_CLICK_STR, function () {
+      jdp.cleanValue();
+    }, "خالی");
+    if (jdp.options.showCloseBtn) createElement(CLOSE_BUTTON_ELEMENT_QUERY, footerContainer, EVENT_CLICK_STR, function () {
+      jdp.hide();
+    }, "بستن");
   };
-  var render = function render(jdp) {
+  var render = function render(jdp, bounds) {
     setInnerHTML(jdp.dpContainer, "");
-    if (jdp.options.date) {
-      renderDatePicker(jdp);
-    }
-    if (jdp.options.time) {
-      renderTimePicker(jdp);
-    }
-    renderFooter(jdp);
+    if (jdp.options.date) renderDatePicker(jdp, bounds);
+    if (jdp.options.time && !isMultiDateMode(jdp)) renderTimePicker(jdp);
+    renderFooter(jdp, bounds);
   };
-  function draw() {
-    render(this);
-  }
+  // src/models/internalOption.model.ts
   var isMobile = /iphone|ipod|android|ie|blackberry|fennec/.test((_window$navigator = window.navigator) == null || (_window$navigator = _window$navigator.userAgent) == null ? void 0 : _window$navigator.toLowerCase());
-  var getTimeValueObjectFromParts = function getTimeValueObjectFromParts(parts, hasSecond) {
-    if (!isValidTimeParts(parts, hasSecond)) {
-      return null;
-    }
-    return {
-      hour: parseInt(parts[0], 10),
-      minute: parseInt(parts[1], 10),
-      second: parseInt(parts[2], 10) || 0
-    };
-  };
-  var getTimeValueObjectFromTimeOnlyString = function getTimeValueObjectFromTimeOnlyString(jdp, timeString) {
-    return getTimeValueObjectFromParts(timeString.split(jdp.options.separatorChars.time), jdp.options.hasSecond);
-  };
   var normalizeSelectionMode = function normalizeSelectionMode(mode) {
     return mode && SELECTION_MODE_NAMES.indexOf(mode) > -1 ? mode : "single";
   };
@@ -992,28 +862,18 @@
   };
   var normalizeOptions = function normalizeOptions(externalOptions, internalOptions, jdp) {
     var setDefaultValue = function setDefaultValue(propertyName, defaultValue) {
-      var _ref;
-      var extValue = externalOptions[propertyName];
-      var intValue = internalOptions[propertyName];
-      var externalValue = TODAY_DATE_OPTION_NAMES.indexOf(propertyName) > -1 && extValue === MIN_MAX_TODAY_SETTING ? internalOptions.today : extValue;
-      var descriptor = Object.getOwnPropertyDescriptor(internalOptions, propertyName);
-      if (descriptor != null && descriptor.get && !descriptor.set) {
-        delete internalOptions[propertyName];
-      }
-      internalOptions[propertyName] = (_ref = externalValue != null ? externalValue : intValue) != null ? _ref : defaultValue;
+      var _ref3, _externalOptions$prop;
+      internalOptions[propertyName] = (_ref3 = (_externalOptions$prop = externalOptions[propertyName]) != null ? _externalOptions$prop : internalOptions[propertyName]) != null ? _ref3 : defaultValue;
     };
     var getDateOrTimeDefaultFromAttr = function getDateOrTimeDefaultFromAttr(attrName, isTime) {
       var _jdp$input3;
       var attrVal = (_jdp$input3 = jdp.input) == null ? void 0 : _jdp$input3.getAttribute(attrName);
-      if (!isTime && attrVal === MIN_MAX_TODAY_SETTING) return clone(jdp.today);
+      if (!isTime && attrVal === "today") return clone(jdp.today);
       if (!isString(attrVal)) return {};
       try {
         attrVal = document.querySelector(attrVal).value;
       } catch (_unused) {}
-      if (isTime) {
-        if (isValidTimeString(jdp, attrVal)) return getValueObjectFromString(jdp, attrVal);
-        return getTimeValueObjectFromTimeOnlyString(jdp, attrVal) || {};
-      }
+      if (isTime) return parseTimeOption(jdp, attrVal) || {};
       if (isValidDateString(jdp, attrVal)) return getValueObjectFromString(jdp, attrVal);
       return {};
     };
@@ -1040,46 +900,33 @@
         return getDateOrTimeDefaultFromAttr(attrName, isTime);
       };
     };
-    function setDefinePropertyFromAttr(propertyName) {
-      if (externalOptions[propertyName] === OPTION_ATTR_SETTING || propertyName === "date" || propertyName === "time") {
-        if (propertyName !== "date" && propertyName !== "time") {
-          delete internalOptions[propertyName];
-        }
-        var getterFunc = function getterFunc() {
-          return {};
+    var setInputOption = function setInputOption(name, defaultValue) {
+      var _externalOptions$name;
+      var previous = Object.getOwnPropertyDescriptor(internalOptions, name);
+      if (externalOptions[name] === void 0 && (previous != null && previous.get || (previous == null ? void 0 : previous.value) !== void 0)) return;
+      var value = (_externalOptions$name = externalOptions[name]) != null ? _externalOptions$name : defaultValue;
+      var get;
+      if (name === "date" || name === "time") {
+        var only = name === "date" ? ONLY_DATE_ATTR_SETTING_MAX_ATTR_NAME : ONLY_TIME_ATTR_SETTING_MAX_ATTR_NAME;
+        var other = name === "date" ? ONLY_TIME_ATTR_SETTING_MAX_ATTR_NAME : ONLY_DATE_ATTR_SETTING_MAX_ATTR_NAME;
+        get = function get() {
+          var _jdp$input8, _jdp$input9;
+          return !((_jdp$input8 = jdp.input) != null && _jdp$input8.hasAttribute(other)) && (value || !!((_jdp$input9 = jdp.input) != null && _jdp$input9.hasAttribute(only)));
         };
-        if (propertyName === "date") {
-          var _externalOptions$date;
-          var _date = (_externalOptions$date = externalOptions.date) != null ? _externalOptions$date : internalOptions.date;
-          delete internalOptions[propertyName];
-          getterFunc = function getterFunc() {
-            var _jdp$input8, _jdp$input9;
-            return !((_jdp$input8 = jdp.input) != null && _jdp$input8.hasAttribute(ONLY_TIME_ATTR_SETTING_MAX_ATTR_NAME)) && (_date || ((_jdp$input9 = jdp.input) == null ? void 0 : _jdp$input9.hasAttribute(ONLY_DATE_ATTR_SETTING_MAX_ATTR_NAME)));
-          };
-        } else if (propertyName === "time") {
-          var _externalOptions$time;
-          var _time = (_externalOptions$time = externalOptions.time) != null ? _externalOptions$time : internalOptions.time;
-          delete internalOptions[propertyName];
-          getterFunc = function getterFunc() {
-            var _jdp$input0, _jdp$input1;
-            return !((_jdp$input0 = jdp.input) != null && _jdp$input0.hasAttribute(ONLY_DATE_ATTR_SETTING_MAX_ATTR_NAME)) && (_time || ((_jdp$input1 = jdp.input) == null ? void 0 : _jdp$input1.hasAttribute(ONLY_TIME_ATTR_SETTING_MAX_ATTR_NAME)));
-          };
-        } else {
-          getterFunc = getAttrGetter(propertyName);
-        }
-        window.Object.defineProperty(internalOptions, propertyName, {
-          get: getterFunc,
-          enumerable: true,
-          configurable: true
-        });
-      } else {
-        var _temp = internalOptions[propertyName];
-        delete internalOptions[propertyName];
-        setDefaultValue(propertyName, _temp);
-      }
-      return internalOptions;
-    }
-    setDefaultValue("container", "body");
+      } else if (value === "attr") get = getAttrGetter(name);else if (value === "today" && TODAY_DATE_OPTION_NAMES.indexOf(name) !== -1) get = function get() {
+        return jdp.today;
+      };
+      Object.defineProperty(internalOptions, name, _extends({
+        configurable: true,
+        enumerable: true
+      }, get ? {
+        get: get
+      } : {
+        value: value,
+        writable: true
+      }));
+    };
+    setDefaultValue("container", "");
     setDefaultValue("selector", "input[data-jdp]");
     setDefaultValue("zIndex", 1e3);
     setDefaultValue("autoShow", true);
@@ -1095,46 +942,34 @@
     setDefaultValue("showEmptyBtn", true);
     setDefaultValue("showCloseBtn", isMobile);
     setDefaultValue("showSelectTimeBtnAlways", false);
-    setDefaultValue("hasSecond", true);
-    setDefaultValue("date", true);
-    setDefaultValue("time", false);
     setDefaultValue("days", DEFAULT_DAYS);
     setDefaultValue("months", DEFAULT_MONTHS);
     setDefaultValue("separatorChars", DEFAULT_SEPARATOR_CHARS);
     setDefaultValue("persianDigits", false);
     setDefaultValue("plusHtml", DEFAULT_PLUS_HTML);
     setDefaultValue("minusHtml", DEFAULT_MINUS_HTML);
-    if (externalOptions.useDropDownYears !== void 0 && externalOptions.useDropdownYears === void 0) {
-      internalOptions.useDropdownYears = externalOptions.useDropDownYears;
-    }
+    if (externalOptions.useDropDownYears !== void 0 && externalOptions.useDropdownYears === void 0) internalOptions.useDropdownYears = externalOptions.useDropDownYears;
     setDefaultValue("useDropdownYears", true);
     internalOptions.useDropDownYears = internalOptions.useDropdownYears;
-    setDefaultValue("today", jalaliToday());
+    if (externalOptions.today) internalOptions.today = externalOptions.today;
     setDefaultValue("position", "left");
     setDefaultValue("minuteIncrement", 1);
     setDefaultValue("hourIncrement", 1);
-    setDefaultValue("mode", "single");
-    setDefaultValue("rangeSeparator", DEFAULT_RANGE_SEPARATOR);
-    setDefaultValue("multipleSeparator", DEFAULT_MULTIPLE_SEPARATOR);
+    setDefaultValue("rangeSeparator", " - ");
+    setDefaultValue("multipleSeparator", ", ");
     if (isFunction(externalOptions.dayRendering)) internalOptions.dayRendering = externalOptions.dayRendering;
-    if (externalOptions.initTime && externalOptions.initTime !== MIN_MAX_TODAY_SETTING && externalOptions.initTime !== OPTION_ATTR_SETTING) {
-      internalOptions.initTime = externalOptions.initTime;
-    }
-    if (externalOptions.initDate === MIN_MAX_TODAY_SETTING) internalOptions.initDate = internalOptions.today;
-    if (externalOptions.minDate === MIN_MAX_TODAY_SETTING) internalOptions.minDate = internalOptions.today;
-    if (externalOptions.maxDate === MIN_MAX_TODAY_SETTING) internalOptions.maxDate = internalOptions.today;
-    internalOptions = setDefinePropertyFromAttr("time");
-    internalOptions = setDefinePropertyFromAttr("date");
-    internalOptions = setDefinePropertyFromAttr("initDate");
-    internalOptions = setDefinePropertyFromAttr("minDate");
-    internalOptions = setDefinePropertyFromAttr("maxDate");
-    internalOptions = setDefinePropertyFromAttr("minTime");
-    internalOptions = setDefinePropertyFromAttr("maxTime");
-    internalOptions = setDefinePropertyFromAttr("targetValueInput");
-    internalOptions = setDefinePropertyFromAttr("targetValueType");
-    internalOptions = setDefinePropertyFromAttr("mode");
-    internalOptions = setDefinePropertyFromAttr("hasSecond");
-    return internalOptions;
+    if (externalOptions.initTime && externalOptions.initTime !== "today" && externalOptions.initTime !== "attr") internalOptions.initTime = externalOptions.initTime;
+    setInputOption("time", false);
+    setInputOption("date", true);
+    setInputOption("initDate");
+    setInputOption("minDate");
+    setInputOption("maxDate");
+    setInputOption("minTime");
+    setInputOption("maxTime");
+    setInputOption("targetValueInput");
+    setInputOption("targetValueType");
+    setInputOption("mode", "single");
+    setInputOption("hasSecond", true);
   };
   var JalaliDatePickerInternalOptions = /*#__PURE__*/function () {
     function JalaliDatePickerInternalOptions(externalOptions, jdp) {
@@ -1175,8 +1010,8 @@
       this.minusHtml = void 0;
       this.useDropdownYears = void 0;
       /**
-       * @deprecated change to useDropdownYears
-       */
+      * @deprecated change to useDropdownYears
+      */
       this.useDropDownYears = void 0;
       this.position = void 0;
       this.minuteIncrement = void 0;
@@ -1184,7 +1019,7 @@
       this.mode = void 0;
       this.rangeSeparator = void 0;
       this.multipleSeparator = void 0;
-      normalizeOptions(externalOptions || {}, isNotObjectOrIsEmptyObject(jdp.options) ? this : jdp.options, jdp);
+      normalizeOptions(externalOptions || {}, this, jdp);
     }
     var _proto = JalaliDatePickerInternalOptions.prototype;
     _proto.update = function update(externalOptions, jdp) {
@@ -1192,79 +1027,73 @@
     };
     return JalaliDatePickerInternalOptions;
   }();
+  // src/index.ts
+  var openingTimer;
   var jalaliDatepicker = {
     init: function init(options) {
       this.updateOptions(options);
-      addEventListenerOnResize();
-      addEventListenerOnBody();
-      addEventListenerOnInputs(this.options.selector);
+      if (document.body) watch();else document.addEventListener("DOMContentLoaded", watch);
     },
     updateOptions: function updateOptions(options) {
-      if (isNotObjectOrIsEmptyObject(this.options)) {
-        this.options = new JalaliDatePickerInternalOptions(options, this);
-      } else {
-        this.options.update(options, this);
-      }
+      if (!(this.options instanceof JalaliDatePickerInternalOptions)) this.options = new JalaliDatePickerInternalOptions(options, this);else this.options.update(options, this);
       applyZIndex();
     },
     options: {},
     input: null,
     isTransitioning: false,
     get dpContainer() {
-      if (!this._dpContainer || !this._dpContainer.isConnected) {
+      if (!isConnected(this._dpContainer)) {
         this._dpContainer = createElement(CONTAINER_ELEMENT_QUERY, this.options.container || document.body);
         this._dpContainer.setAttribute("tabindex", "-1");
       }
-      if (!this.overlayElement || !this.overlayElement.isConnected) {
-        this.overlayElement = createElement(OVERLAY_ELEMENT_QUERY, this.options.container || document.body);
-      }
+      if (!isConnected(this.overlayElement)) this.overlayElement = createElement(OVERLAY_ELEMENT_QUERY, this.options.container || document.body);
       applyZIndex();
       return this._dpContainer;
     },
     get today() {
-      this._today = this._today || this.options.today || jalaliToday();
-      return this._today;
+      return this.options.today || jalaliToday();
     },
     get inputValue() {
       var _this$input;
       var inputValue = ((_this$input = this.input) == null ? void 0 : _this$input.value) || "";
-      if (isValidValueString(this, inputValue)) {
-        return getValueObjectFromString(this, inputValue);
-      }
-      if (isValidDateString(this, inputValue)) {
-        return getValueObjectFromString(this, inputValue);
-      }
+      if (isValidValueString(this, inputValue)) return getValueObjectFromString(this, inputValue);
+      if (isValidDateString(this, inputValue)) return getValueObjectFromString(this, inputValue);
       return {};
     },
     get initDate() {
-      if (this.options.initDate) {
-        return this.options.initDate;
-      }
-      if (this._initDate) {
-        return this._initDate;
-      }
-      this._initDate = normalizeMinMaxDate(this, getInitialDate(this));
-      return this._initDate;
+      return this._initDate || this.today;
     },
     get initTime() {
-      if (this._initTime) {
-        return this._initTime;
-      }
+      if (this._initTime) return this._initTime;
       this._initTime = normalizeMinMaxTime(this, getInitialTime(this));
       return this._initTime;
     },
-    _draw: draw,
+    _draw: function _draw(bounds) {
+      if (bounds === void 0) {
+        bounds = readDateBounds(this);
+      }
+      if (isMultiDateMode(this)) pruneSelection(this, bounds);
+      if (this.options.date && !this._initDate) this._initDate = normalizeMinMaxDate(this, getInitialDate(this), void 0, bounds);
+      render(this, bounds);
+      if (this.isShow || this.isTransitioning) this.setPosition();
+    },
     show: function show(input) {
       var _this = this;
+      var host = this.options.container ? resolveParent(this.options.container) : getModalOrBody(input);
+      clearTimeout(openingTimer);
       resetCurrentInputState(this);
       this.input = input;
-      setSelectedDatesFromInput(this);
-      this._draw();
+      var picker = this.dpContainer;
+      if (picker.parentElement !== host) host.appendChild(picker);
+      if (this.overlayElement && this.overlayElement.parentElement !== host) host.appendChild(this.overlayElement);
+      var bounds = readDateBounds(this);
+      setSelectedDatesFromInput(this, bounds);
+      this._draw(bounds);
       setReadOnly(input, this.options);
       this.isTransitioning = true;
       setPickerVisibility(this, true);
-      setTimeout(function () {
-        setPickerVisibility(_this, true);
+      openingTimer = setTimeout(function () {
+        openingTimer = void 0;
         _this.isShow = true;
         _this.isTransitioning = false;
       }, 300);
@@ -1273,116 +1102,94 @@
       document.addEventListener(EVENT_KEYDOWN_STR, handleEscKey);
     },
     hide: function hide() {
+      clearTimeout(openingTimer);
+      openingTimer = void 0;
+      this.isTransitioning = false;
       setPickerVisibility(this, false);
       this.isShow = false;
       removeScrollOnParent();
       document.removeEventListener(EVENT_KEYDOWN_STR, handleEscKey);
     },
     setPosition: function setPosition() {
-      if (!this.input || this.dpContainer.style.visibility !== STYLE_VISIBILITY_VISIBLE) {
-        return;
-      }
+      var panel = this._dpContainer;
+      if (!this.input || !isConnected(panel) || panel.style.visibility !== "visible") return;
       var inputBounds = this.input.getBoundingClientRect();
       var inputHeight = inputBounds.height;
       var left = inputBounds.left;
       var top = inputBounds.top + inputHeight;
       if (this.options.topSpace) top += this.options.topSpace;
       var windowWidth = window.document.body.offsetWidth;
-      var dpContainerWidth = this.dpContainer.offsetWidth;
-      var dpContainerHeight = this.dpContainer.offsetHeight;
+      var dpContainerWidth = panel.offsetWidth;
+      var dpContainerHeight = panel.offsetHeight;
       var position = this.options.position;
-      if (position === "right") {
-        left = left + inputBounds.width - dpContainerWidth;
-        if (left + dpContainerWidth >= windowWidth) {
-          left -= left + dpContainerWidth - (windowWidth + (this.options.overflowSpace || 0));
+      if (position === "right") left = left + inputBounds.width - dpContainerWidth;else if (position === "center") left = left + inputBounds.width / 2 - dpContainerWidth / 2;
+      if (left + dpContainerWidth >= windowWidth) left -= left + dpContainerWidth - (windowWidth + (this.options.overflowSpace || 0));
+      if (left < 0) left = 0;
+      if (top - inputHeight >= dpContainerHeight && top + dpContainerHeight >= window.innerHeight) top -= dpContainerHeight + inputHeight + (this.options.bottomSpace || 0) + (this.options.topSpace || 0);
+      top = Math.max(0, Math.min(top, window.innerHeight - dpContainerHeight));
+      var overlay = this.overlayElement;
+      if (overlay) {
+        overlay.style.marginLeft = overlay.style.marginTop = "";
+        if (panel.parentElement !== document.body) {
+          var origin = overlay.getBoundingClientRect();
+          overlay.style.marginLeft = -origin.left + "px";
+          overlay.style.marginTop = -origin.top + "px";
         }
-      } else if (position === "center") {
-        left = left + inputBounds.width / 2 - dpContainerWidth / 2;
-        if (left + dpContainerWidth >= windowWidth) {
-          left -= left + dpContainerWidth - (windowWidth + (this.options.overflowSpace || 0));
-        }
+        panel.style.marginLeft = overlay.style.marginLeft;
+        panel.style.marginTop = overlay.style.marginTop;
       }
-      if (left + dpContainerWidth >= windowWidth) {
-        left -= left + dpContainerWidth - (windowWidth + (this.options.overflowSpace || 0));
-      }
-      if (left < 0) {
-        left = 0;
-      }
-      if (top - inputHeight >= dpContainerHeight && top + dpContainerHeight >= window.innerHeight) {
-        top -= dpContainerHeight + inputHeight + (this.options.bottomSpace || 0) + (this.options.topSpace || 0);
-      }
-      this.dpContainer.style.position = STYLE_POSITION_FIXED;
-      this.dpContainer.style.left = left + "px";
-      this.dpContainer.style.top = top + "px";
+      panel.style.position = STYLE_POSITION_FIXED;
+      panel.style.left = left + "px";
+      panel.style.top = top + "px";
     },
-    get getValue() {
-      this._value = this._value || this.inputValue || {};
-      return this._value;
-    },
-    setValue: function setValue(objValue) {
-      if (this.options.date && (this.options.mode || "single") !== "single" && isDateValue(objValue)) {
-        setDateSelectionValue(this, objValue);
+    setValue: function setValue(objValue, confirmTime) {
+      if (confirmTime === void 0) {
+        confirmTime = false;
+      }
+      if (isMultiDateMode(this)) {
+        if (isDateValue(objValue)) setDateSelectionValue(this, objValue);
         return;
       }
-      this._value = _extend({
-        year: this.today.year,
-        month: this.today.month,
-        day: this.today.day,
-        hour: this.initTime.hour,
-        minute: this.initTime.minute,
-        second: this.initTime.second
-      }, _extend(this._value || {}, objValue));
+      var selectedDate = isDateValue(objValue) ? objValue : this.inputValue;
+      var date = this.options.date ? normalizeMinMaxDate(this, this.initDate, selectedDate) : {};
+      var time = this.options.time ? normalizeMinMaxTime(this, this.initTime, objValue) : {};
       this._initTime = null;
-      if (this.input) {
-        this.input.value = getValueStringFromValueObject(this, this._value);
-        triggerEvent(this.input, EVENT_CHANGE_INPUT_STR);
-      }
-      this.setTargetValue();
-      if (this.options.hideAfterChange && (!this.options.time || this.options.hideAfterChangeWithTime)) {
-        this.hide();
-      } else {
-        this._draw();
-      }
+      var close = confirmTime || this.options.hideAfterChange && (!this.options.time || this.options.hideAfterChangeWithTime);
+      writeInputValue(this, getValueStringFromValueObject(this, _extends({}, date, time)), close);
     },
     cleanValue: function cleanValue() {
       this.selectedDates = [];
-      if (this.input) {
-        this.input.value = "";
-        triggerEvent(this.input, EVENT_CHANGE_INPUT_STR);
-      }
-      this.setTargetValue();
+      writeInputValue(this, "", this.options.hideAfterChange);
     },
     setTargetValue: function setTargetValue() {
       if (!this.options.targetValueInput) return;
       var targetInputList = this.options.targetValueInput instanceof HTMLElement ? [this.options.targetValueInput] : document.querySelectorAll(this.options.targetValueInput);
       if (!targetInputList || !targetInputList.length) return;
+      var value = getConvertedValue(this, this.selectedDates);
       for (var i = 0; i < targetInputList.length; i++) {
         var targetInput = targetInputList[i];
-        targetInput.value = getConvertedValue(this);
+        targetInput.value = value;
       }
     },
     increaseMonth: function increaseMonth() {
       if (!this._initDate) return;
       var isLastMonth = this._initDate.month === 12;
-      if (this.options.changeMonthRotateYear && isLastMonth) {
-        this.increaseYear();
-      }
+      if (this.options.changeMonthRotateYear && isLastMonth) this.increaseYear();
       this.monthChange(isLastMonth ? 1 : this._initDate.month + 1);
     },
     decreaseMonth: function decreaseMonth() {
       if (!this._initDate) return;
       var isFirstMonth = this._initDate.month === 1;
-      if (this.options.changeMonthRotateYear && isFirstMonth) {
-        this.decreaseYear();
-      }
+      if (this.options.changeMonthRotateYear && isFirstMonth) this.decreaseYear();
       this.monthChange(isFirstMonth ? 12 : this._initDate.month - 1);
     },
     monthChange: function monthChange(month) {
       if (!this._initDate) return;
+      var bounds = readDateBounds(this);
       this._initDate = normalizeMinMaxDate(this, this._initDate, {
         month: month
-      });
-      this._draw();
+      }, bounds);
+      this._draw(bounds);
     },
     increaseYear: function increaseYear() {
       if (!this._initDate) return;
@@ -1394,19 +1201,18 @@
     },
     yearChange: function yearChange(year) {
       if (!this._initDate) return;
+      var bounds = readDateBounds(this);
       this._initDate = normalizeMinMaxDate(this, this._initDate, {
         year: year
-      });
-      this._draw();
+      }, bounds);
+      this._draw(bounds);
     },
     _dpContainer: void 0,
     overlayElement: void 0,
     _scrollParent: void 0,
     _scrollHandler: void 0,
-    _today: void 0,
     _initDate: null,
     _initTime: null,
-    _value: null,
     selectedDates: [],
     isShow: false
   };
@@ -1419,49 +1225,49 @@
     };
   }
   function getInitialDate(jdp) {
-    var _jdp$input10;
-    var inputValue = ((_jdp$input10 = jdp.input) == null ? void 0 : _jdp$input10.value) || "";
-    if (!inputValue) {
-      return jdp.options.initDate || clone(jdp.today);
-    }
-    if (isValidDateString(jdp, inputValue)) {
-      return getValueObjectFromString(jdp, inputValue);
-    }
-    return clone(jdp.today);
+    var initDate = jdp.options.initDate;
+    if (initDate && isDateValue(initDate)) return initDate;
+    if (isMultiDateMode(jdp)) return jdp.selectedDates[0] || jdp.today;
+    var value = jdp.inputValue;
+    return isDateValue(value) ? value : jdp.today;
   }
   function getInitialTime(jdp) {
-    var _jdp$input11;
-    var defaultInit = getCurrentTime();
-    var initTime = ((_jdp$input11 = jdp.input) == null ? void 0 : _jdp$input11.value) || jdp.options.initTime || defaultInit;
-    if (!isString(initTime)) {
-      return initTime;
-    }
-    if (isValidTimeString(jdp, initTime)) {
-      return getValueObjectFromString(jdp, initTime);
-    }
-    return defaultInit;
+    var _jdp$input0;
+    var value = ((_jdp$input0 = jdp.input) == null ? void 0 : _jdp$input0.value) || "";
+    if (isValidTimeString(jdp, value)) return getValueObjectFromString(jdp, value);
+    var initial = jdp.options.initTime;
+    if (!initial || value && !parseDateOnly(jdp, value)) return getCurrentTime();
+    return isString(initial) ? parseTimeOption(jdp, initial) || getCurrentTime() : initial;
   }
   function resetCurrentInputState(jdp) {
     jdp._initDate = null;
     jdp._initTime = null;
-    jdp._value = null;
     jdp.selectedDates = [];
   }
   function isDateValue(value) {
     return typeof value.year === "number" && typeof value.month === "number" && typeof value.day === "number";
   }
-  function setSelectedDatesFromInput(jdp) {
-    var _jdp$input12;
-    if ((jdp.options.mode || "single") === "single") return;
-    jdp.selectedDates = getSelectedDatesFromString(jdp, ((_jdp$input12 = jdp.input) == null ? void 0 : _jdp$input12.value) || "");
+  function setSelectedDatesFromInput(jdp, bounds) {
+    var _jdp$input1;
+    if (!isMultiDateMode(jdp)) return;
+    jdp.selectedDates = getSelectedDatesFromString(jdp, ((_jdp$input1 = jdp.input) == null ? void 0 : _jdp$input1.value) || "", bounds);
+  }
+  function pruneSelection(jdp, bounds) {
+    jdp.selectedDates = jdp.selectedDates.filter(function (date) {
+      return isValidDate(bounds, date);
+    });
   }
   function setDateSelectionValue(jdp, date) {
-    if ((jdp.options.mode || "single") === "range") {
-      setRangeDateSelection(jdp, date);
-    } else {
-      setMultipleDateSelection(jdp, date);
+    var bounds = readDateBounds(jdp);
+    if (!isValidDate(bounds, date)) {
+      jdp._draw(bounds);
+      return;
     }
-    writeDateSelectionValue(jdp);
+    pruneSelection(jdp, bounds);
+    var range = jdp.options.mode === "range";
+    if (range) setRangeDateSelection(jdp, date);else setMultipleDateSelection(jdp, date);
+    var close = range && jdp.selectedDates.length === 2 && jdp.options.hideAfterChange;
+    writeInputValue(jdp, getDateSelectionValueString(jdp, jdp.selectedDates), close);
   }
   function setRangeDateSelection(jdp, date) {
     if (!jdp.selectedDates.length || jdp.selectedDates.length === 2) {
@@ -1473,47 +1279,31 @@
   function setMultipleDateSelection(jdp, date) {
     var selectedDates = [];
     var shouldAddDate = true;
-    for (var i = 0; i < jdp.selectedDates.length; i++) {
-      if (areSameDates(jdp.selectedDates[i], date)) {
-        shouldAddDate = false;
-      } else {
-        selectedDates.push(jdp.selectedDates[i]);
-      }
-    }
-    if (shouldAddDate) {
-      selectedDates.push(date);
-    }
+    for (var i = 0; i < jdp.selectedDates.length; i++) if (areSameDates(jdp.selectedDates[i], date)) shouldAddDate = false;else selectedDates.push(jdp.selectedDates[i]);
+    if (shouldAddDate) selectedDates.push(date);
     jdp.selectedDates = sortDates(selectedDates);
   }
-  function writeDateSelectionValue(jdp) {
-    if (jdp.input) {
-      jdp.input.value = getDateSelectionValueString(jdp, jdp.selectedDates);
-      triggerEvent(jdp.input, EVENT_CHANGE_INPUT_STR);
-    }
+  function writeInputValue(jdp, value, close) {
+    var input = jdp.input;
+    if (!input) return;
+    input.value = value;
     jdp.setTargetValue();
-    if ((jdp.options.mode || "single") === "range" && jdp.selectedDates.length === 2 && jdp.options.hideAfterChange) {
-      jdp.hide();
-    } else {
-      jdp._draw();
-    }
+    triggerEvent(input, EVENT_CHANGE_INPUT_STR);
+    if (jdp.input !== input) return;
+    if (close) jdp.hide();else jdp._draw();
   }
   function setPickerVisibility(jdp, isVisible) {
-    jdp.dpContainer.style.visibility = isVisible ? STYLE_VISIBILITY_VISIBLE : STYLE_VISIBILITY_HIDDEN;
-    jdp.dpContainer.style.display = isVisible ? STYLE_DISPLAY_BLOCK : STYLE_DISPLAY_HIDDEN;
-    if (jdp.overlayElement) {
-      jdp.overlayElement.style.display = isVisible ? STYLE_DISPLAY_BLOCK : STYLE_DISPLAY_HIDDEN;
-    }
+    var panel = jdp._dpContainer;
+    if (!panel) return;
+    panel.style.visibility = isVisible ? STYLE_VISIBILITY_VISIBLE : STYLE_VISIBILITY_HIDDEN;
+    panel.style.display = isVisible ? STYLE_DISPLAY_BLOCK : STYLE_DISPLAY_HIDDEN;
+    if (jdp.overlayElement) jdp.overlayElement.style.display = isVisible ? STYLE_DISPLAY_BLOCK : STYLE_DISPLAY_HIDDEN;
   }
   function applyZIndex() {
-    var _jalaliDatepicker$_dp, _jalaliDatepicker$ove;
     var zIndex = jalaliDatepicker.options.zIndex;
     if (typeof zIndex !== "number") return;
-    if ((_jalaliDatepicker$_dp = jalaliDatepicker._dpContainer) != null && _jalaliDatepicker$_dp.isConnected) {
-      jalaliDatepicker._dpContainer.style.zIndex = String(zIndex);
-    }
-    if ((_jalaliDatepicker$ove = jalaliDatepicker.overlayElement) != null && _jalaliDatepicker$ove.isConnected) {
-      jalaliDatepicker.overlayElement.style.zIndex = String(zIndex - 1);
-    }
+    if (isConnected(jalaliDatepicker._dpContainer)) jalaliDatepicker._dpContainer.style.zIndex = String(zIndex);
+    if (isConnected(jalaliDatepicker.overlayElement)) jalaliDatepicker.overlayElement.style.zIndex = String(zIndex - 1);
   }
   function onScrollHandler() {
     jalaliDatepicker.setPosition();
@@ -1536,6 +1326,12 @@
       input.readOnly = true;
     }
   }
+  function watch() {
+    document.removeEventListener("DOMContentLoaded", watch);
+    addEventListenerOnResize();
+    addEventListenerOnBody();
+    addEventListenerOnInputs(jalaliDatepicker.options.selector);
+  }
   function onResizeHandler() {
     jalaliDatepicker.setPosition();
   }
@@ -1545,12 +1341,8 @@
     window.addEventListener("resize", onResizeHandler);
   }
   var onInputFocusCallback = function onInputFocusCallback(e) {
-    if (!jalaliDatepicker.options.autoShow) {
-      return;
-    }
-    if (e.target && e.target.matches(jalaliDatepicker.options.selector)) {
-      jalaliDatepicker.show(e.target);
-    }
+    if (!jalaliDatepicker.options.autoShow) return;
+    if (e.target && e.target.matches(jalaliDatepicker.options.selector)) jalaliDatepicker.show(e.target);
   };
   function addEventListenerOnInputs(querySelector) {
     document.body.removeEventListener(EVENT_FOCUS_STR, onInputFocusCallback);
@@ -1558,11 +1350,9 @@
     document.body.addEventListener(EVENT_FOCUS_STR, onInputFocusCallback);
   }
   var onBodyClickCallback = function onBodyClickCallback(e) {
-    var clickInsideDatePicker = containsDom(jalaliDatepicker.dpContainer, e);
-    var clickOnInput = getEventTarget(e) === jalaliDatepicker.input;
-    if (!jalaliDatepicker.options.autoHide || !jalaliDatepicker.isShow || clickInsideDatePicker || clickOnInput) {
-      return;
-    }
+    var panel = jalaliDatepicker._dpContainer;
+    if (!jalaliDatepicker.options.autoHide || !jalaliDatepicker.isShow || !panel) return;
+    if (containsDom(panel, e) || getEventTarget(e) === jalaliDatepicker.input) return;
     jalaliDatepicker.hide();
   };
   function addEventListenerOnBody() {
@@ -1583,16 +1373,7 @@
       if (options === void 0) {
         options = {};
       }
-      var init = function init() {
-        return jalaliDatepicker.init(options);
-      };
-      if (document.body) {
-        init();
-      } else {
-        document.addEventListener("DOMContentLoaded", init, {
-          once: true
-        });
-      }
+      jalaliDatepicker.init(options);
     },
     show: function show(input) {
       jalaliDatepicker.show(input);

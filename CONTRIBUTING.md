@@ -37,7 +37,8 @@
 ابتدا repository را fork و clone کنید، سپس dependencyها را نصب کنید:
 
 ```shell
-npm install
+npm ci
+npx playwright install --only-shell chromium firefox webkit
 ```
 
 اجرای محیط توسعه:
@@ -50,15 +51,14 @@ npm run dev
 
 ## بررسی تغییرات قبل از Pull Request
 
-قبل از ارسال Pull Request این دستورها را اجرا کنید:
+حین توسعه `npm test` را اجرا کنید. قبل از ارسال Pull Request:
 
 ```shell
-npm test
-npm run lint
-npm run build
+npm run verify
+git diff --exit-code -- dist
 ```
 
-انتظار داریم هر سه دستور بدون خطا اجرا شوند.
+اگر `dist` تغییر کرده، خروجی را بازبینی و همراه سورس ثبت کنید. اگر باگی را برطرف می‌کنید، اول یک تست بنویسید که روی نسخهٔ قبلی با دلیل مورد انتظار شکست بخورد. [راهنمای تست](TESTING.md)
 
 ## ساختار خروجی
 
@@ -66,6 +66,7 @@ npm run build
 
 ```text
 dist/jalalidatepicker.css
+dist/jalalidatepicker.d.ts
 dist/jalalidatepicker.js
 dist/jalalidatepicker.min.css
 dist/jalalidatepicker.min.js
@@ -101,14 +102,22 @@ dist/jalalidatepicker.min.js
 
 ## نسخه‌دهی و انتشار
 
-انتشار npm توسط maintainer انجام می‌شود. workflow انتشار فقط زمانی publish می‌کند که نسخه موجود در `package.json` با نسخه منتشرشده در npm متفاوت باشد.
+فقط push یا اجرای دستی [CI](.github/workflows/ci.yml) روی `main` مخزن اصلی می‌تواند منتشر کند. PR و شاخهٔ `version2` فقط تست و شبیه‌سازی انتشار را اجرا می‌کنند.
 
-برای release، maintainer باید:
+### تنظیمات اولیهٔ انتشار
 
-1. نسخه `package.json` را به‌روزرسانی کند.
-2. changelog را به‌روزرسانی کند.
-3. `npm test`, `npm run lint`, و `npm run build` را اجرا کند.
-4. تغییرات را در branch اصلی merge کند.
+- در GitHub دو محیط `npm` و `npm-major` باید فقط شاخهٔ `main` را بپذیرند. برای `npm-major` یک بازبین الزامی تعیین کنید. در این مخزن `majidh1` می‌تواند اجرای خودش را هم تأیید کند.
+- در [تنظیمات بسته در npm](https://www.npmjs.com/package/@majidh1/jalalidatepicker/access)، بخش **Trusted Publisher**، گزینهٔ GitHub Actions را با مالک `majidh1`، مخزن `JalaliDatePicker`، فایل `ci.yml` و محیط `npm` ثبت کنید. مجوز **Allow npm publish** را فعال کنید. مجوز مدیریت `dist-tag` لازم نیست.
+- طبق [مستندات npm](https://docs.npmjs.com/trusted-publishers/)، اتصال جدید باید ظرف دو روز اولین انتشار موفق را انجام دهد. آن را نزدیک زمان انتشار ثبت کنید. در صورت انقضا، اتصال را دوباره بسازید. پس از اولین انتشار موفق با OIDC، توکن قدیمی را از npm و GitHub حذف کنید. CI به `NPM_TOKEN` وابسته نیست.
+
+### مراحل هر انتشار
+
+1. نسخهٔ پایدار `x.y.z` را در `package.json` و `package-lock.json` یکسان کنید. هر دو ChangeLog و هر دو فایل `RELEASE-NOTES` را با شمارهٔ نسخهٔ جدید به‌روز کنید. پیش از ادغام برای انتشار، برچسب «منتشرنشده» را از بخش همان نسخه بردارید.
+2. `npm run verify` را اجرا کنید. فایل‌های `dist` را بررسی و همراه سورس ثبت کنید.
+3. پس از ادغام، CI نسخه را با `latest` و فهرست نسخه‌های npm مقایسه می‌کند. نسخهٔ تکراری رد می‌شود و نسخهٔ قدیمی‌تر یا پیش‌انتشار جایگزین `latest` نمی‌شود. برای افزایش Major، از **Actions → CI → Review deployments** محیط `npm-major` را تأیید کنید. نسخه‌های Minor و Patch پس از موفقیت تست‌ها خودکار منتشر می‌شوند.
+4. انتشارها به نوبت انجام می‌شوند. CI همان آرشیو تست‌شده را با OIDC منتشر می‌کند و سپس تگ `vX.Y.Z` و GitHub Release دوزبانه را روی کامیت تست‌شده می‌سازد. نسخه و لینک‌ها را در هر دو سرویس بررسی کنید.
+
+اگر پس از تأیید، `main` جلو رفته است، CI را روی آخرین کامیت اجرا کنید. اگر npm موفق و ساخت GitHub Release ناموفق بود، در همان اجرا **Re-run failed jobs** را بزنید تا فقط مرحلهٔ ناموفق تکرار شود. آرشیو تا ۷ روز نگهداری می‌شود. تگ موجود را بدون بررسی کامیت آن جابه‌جا نکنید.
 
 ## ارتباط
 

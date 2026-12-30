@@ -1,9 +1,14 @@
 /* eslint-disable @typescript-eslint/no-use-before-define */
 import { isNotObjectOrIsEmptyObject, addLeadingZero, extend } from "./object";
 import { getDaysInMonth, toGregorian } from "./jalali";
-import { DateObject, JalaliDatePicker, TimeObject, ValueObject } from "../models/types";
+import { DateBounds, DateObject, JalaliDatePicker, TimeObject, ValueObject } from "../models/types";
 
 export const getDateNumber = (date: DateObject) => date.year * 10000 + date.month * 100 + date.day;
+
+export const isMultiDateMode = (jdp: JalaliDatePicker) => jdp.options.date && (jdp.options.mode === "range" || jdp.options.mode === "multiple");
+
+export const normalizeDigits = (value: string) =>
+	value.replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)));
 
 const isValidYear = (year: number) => !isNaN(year) && year >= 1000 && year <= 1999;
 const isValidMonth = (month: number) => !isNaN(month) && month >= 1 && month <= 12;
@@ -12,15 +17,9 @@ const getDateStringLength = (jdp: JalaliDatePicker) => 8 + jdp.options.separator
 const hasValidPartLengths = (parts: string[], lengths: number[]) => {
 	if (parts.length !== lengths.length) return false;
 	for (let i = 0; i < parts.length; i++) {
-		if (parts[i].length !== lengths[i]) return false;
+		if (parts[i].length !== lengths[i] || !/^\d+$/.test(parts[i])) return false;
 	}
 	return true;
-};
-
-const getFallbackDate = (jdp: JalaliDatePicker): DateObject => {
-	if (jdp._initDate) return jdp._initDate;
-	if (jdp.options.initDate && typeof jdp.options.initDate === "object") return jdp.options.initDate;
-	return jdp.today;
 };
 
 const getFallbackTime = (jdp: JalaliDatePicker): TimeObject => {
@@ -33,11 +32,14 @@ const getFallbackTime = (jdp: JalaliDatePicker): TimeObject => {
 	};
 };
 
-export const normalizeMinMaxDate = (jdp: JalaliDatePicker, dateObj?: DateObject | null, updateObj?: Partial<DateObject> | null) => {
-	const _dateObj = extend(extend({}, dateObj || {}), updateObj || {}) as DateObject;
-	const fallbackDate = getFallbackDate(jdp);
-	const maxDate = jdp.options.maxDate;
-	const minDate = jdp.options.minDate;
+// Resolve linked fields once for this draw. Never keep their values on the picker.
+export const readDateBounds = (jdp: JalaliDatePicker): DateBounds =>
+	jdp.options.date ? { minDate: jdp.options.minDate, maxDate: jdp.options.maxDate } : {};
+
+export const normalizeMinMaxDate = (jdp: JalaliDatePicker, dateObj?: DateObject | null, updateObj?: Partial<DateObject> | null, bounds: DateBounds = jdp.options) => {
+	const fallbackDate = jdp._initDate || jdp.today;
+	const _dateObj = { ...fallbackDate, ...dateObj, ...updateObj };
+	const { minDate, maxDate } = bounds;
 	const year = isValidYear(_dateObj.year) ? _dateObj.year : fallbackDate.year;
 	const month = isValidMonth(_dateObj.month) ? _dateObj.month : fallbackDate.month;
 	let day = !isNaN(_dateObj.day) && _dateObj.day >= 1 ? _dateObj.day : fallbackDate.day;
@@ -58,70 +60,53 @@ export const normalizeMinMaxDate = (jdp: JalaliDatePicker, dateObj?: DateObject 
 	return normalizedDate;
 };
 
-export const normalizeMinMaxTime = (jdp: JalaliDatePicker, timeObj?: TimeObject | null, updateObj?: Partial<TimeObject> | null) => {
-	const _timeObj = extend(timeObj || {}, updateObj || {});
-	const initTime = getFallbackTime(jdp);
-	const maxTime = jdp.options.maxTime;
-	const minTime = jdp.options.minTime;
-	let hour = _timeObj.hour as number;
-	let minute = _timeObj.minute as number;
-	let second = _timeObj.second as number;
-
-	if (isNaN(hour) || hour < 0 || hour > 23) {
-		hour = initTime.hour;
-	} else {
-		if (minTime && hour < minTime.hour) {
-			hour = minTime.hour;
-		} else if (maxTime && hour > maxTime.hour) {
-			hour = maxTime.hour;
-		}
-	}
-
-	if (isNaN(minute) || minute < 0 || minute > 59) {
-		minute = initTime.minute;
-	} else {
-		if (minTime && hour <= minTime.hour && minute < minTime.minute) {
-			minute = minTime.minute;
-		} else if (maxTime && hour >= maxTime.hour && minute > maxTime.minute) {
-			minute = maxTime.minute;
-		}
-	}
-
-	if (isNaN(second) || second < 0 || second > 59) {
-		second = initTime.second;
-	} else {
-		if (minTime && hour <= minTime.hour && minute <= minTime.minute && second < minTime.second) {
-			second = minTime.second;
-		} else if (maxTime && hour >= maxTime.hour && minute >= maxTime.minute && second > maxTime.second) {
-			second = maxTime.second;
-		}
-	}
-
+export const getTimePartRange = (jdp: JalaliDatePicker, time: TimeObject, part: keyof TimeObject) => {
+	const { minTime, maxTime, hourIncrement, minuteIncrement } = jdp.options;
+	const getLimit = (limit?: TimeObject) => {
+		if (!limit) return;
+		if (part !== "hour" && time.hour !== limit.hour) return;
+		if (part === "second" && time.minute !== limit.minute) return;
+		return limit[part];
+	};
+	const increment = part === "hour" ? hourIncrement : part === "minute" ? minuteIncrement : 1;
 	return {
-		hour,
-		minute,
-		second
+		min: getLimit(minTime) ?? 0,
+		max: getLimit(maxTime) ?? (part === "hour" ? 23 : 59),
+		step: increment > 0 && increment % 1 === 0 ? increment : 1
 	};
 };
 
-export const getValidYears = (jdp: JalaliDatePicker) => {
+export const normalizeMinMaxTime = (jdp: JalaliDatePicker, timeObj?: TimeObject | null, updateObj?: Partial<TimeObject> | null) => {
+	const fallback = getFallbackTime(jdp);
+	const time = { ...fallback, ...timeObj, ...updateObj };
+	const normalize = (part: keyof TimeObject) => {
+		const { min, max, step } = getTimePartRange(jdp, time, part);
+		const value = time[part];
+		const valid = value >= 0 && value <= (part === "hour" ? 23 : 59) ? value : fallback[part];
+		const bounded = Math.max(min, Math.min(max, valid));
+		return min + Math.floor((bounded - min) / step) * step;
+	};
+
+	// Each normalized part determines the limits for the next dropdown.
+	time.hour = normalize("hour");
+	time.minute = normalize("minute");
+	return { hour: time.hour, minute: time.minute, second: normalize("second") };
+};
+
+export const getValidYears = (initYear: number, bounds: DateBounds) => {
 	function rnd(val: number) {
 		return Math.round(val / 100) * 100;
 	}
 
-	const initYear = jdp.initDate.year;
-	const min = jdp.options.minDate?.year || rnd(initYear - 200);
-	const max = jdp.options.maxDate?.year || rnd(initYear + 200);
+	const min = bounds.minDate?.year || rnd(initYear - 200);
+	const max = bounds.maxDate?.year || rnd(initYear + 200);
 	return {
 		min,
 		max
 	};
 };
 
-export const getValidMonths = (jdp: JalaliDatePicker) => {
-	const initYear = jdp.initDate.year;
-	const minDate = jdp.options.minDate;
-	const maxDate = jdp.options.maxDate;
+export const getValidMonths = (initYear: number, { minDate, maxDate }: DateBounds) => {
 	const months = [];
 	let start = 1;
 	let finish = 12;
@@ -143,16 +128,10 @@ export const getValidMonths = (jdp: JalaliDatePicker) => {
 	return months;
 };
 
-export const isValidDate = (jdp: JalaliDatePicker, year: number, month: number, day: number) => {
-	const date = getDateNumber({
-		year,
-		month,
-		day
-	});
+export const isValidDate = ({ minDate, maxDate }: DateBounds, value: DateObject) => {
+	const date = getDateNumber(value);
 	let maxDateNumber = date;
 	let minDateNumber = date;
-	const maxDate = jdp.options.maxDate;
-	const minDate = jdp.options.minDate;
 
 	if (!isNotObjectOrIsEmptyObject(minDate)) {
 		minDateNumber = getDateNumber(minDate);
@@ -163,8 +142,6 @@ export const isValidDate = (jdp: JalaliDatePicker, year: number, month: number, 
 
 	return date <= maxDateNumber && date >= minDateNumber;
 };
-
-export const isValidDateToday = (jdp: JalaliDatePicker) => isValidDate(jdp, jdp.today.year, jdp.today.month, jdp.today.day);
 
 export const isValidValueString = (jdp: JalaliDatePicker, str: string) => {
 	if (!str) {
@@ -178,24 +155,36 @@ export const isValidValueString = (jdp: JalaliDatePicker, str: string) => {
 	const timePattern = jdp.options.time ? `\\d{2}${timeSeparator}\\d{2}` + (jdp.options.hasSecond ? `${timeSeparator}\\d{2}` : "") : "";
 	const regex = new RegExp(`^${datePattern}${datePattern && timePattern ? betweenSeparator : ""}${timePattern}$`);
 
-	return regex.test(str);
+	return regex.test(normalizeDigits(str)) && (!jdp.options.date || isValidDateString(jdp, str)) && (!jdp.options.time || isValidTimeString(jdp, str));
 };
 
 export const getDatePartsFromString = (jdp: JalaliDatePicker, str: string) => {
 	if (!jdp.options.date) return [];
-	return str.substr(0, getDateStringLength(jdp)).split(jdp.options.separatorChars.date);
+	return normalizeDigits(str.slice(0, getDateStringLength(jdp))).split(jdp.options.separatorChars.date);
 };
 
 export const getTimePartsFromString = (jdp: JalaliDatePicker, str: string) => {
 	const sepOpt = jdp.options.separatorChars;
 	if (jdp.options.date) {
 		const timeStart = getDateStringLength(jdp) + sepOpt.between.length;
-		return jdp.options.time && str.length > timeStart ? str.substr(timeStart).split(sepOpt.time) : [];
+		return jdp.options.time && str.length > timeStart ? normalizeDigits(str.slice(timeStart)).split(sepOpt.time) : [];
 	}
-	return str.split(sepOpt.time);
+	return normalizeDigits(str).split(sepOpt.time);
 };
 
-export const isValidTimeParts = (parts: string[], hasSecond: boolean) => hasValidPartLengths(parts, hasSecond ? [2, 2, 2] : [2, 2]);
+export const isValidTimeParts = (parts: string[], hasSecond: boolean) =>
+	hasValidPartLengths(parts, hasSecond ? [2, 2, 2] : [2, 2]) &&
+	Number(parts[0]) < 24 &&
+	Number(parts[1]) < 60 &&
+	(!hasSecond || Number(parts[2]) < 60);
+
+// Unlike the input, a time option can omit the date even in date-time mode.
+export const parseTimeOption = (jdp: JalaliDatePicker, value: string): TimeObject | undefined => {
+	if (isValidTimeString(jdp, value)) return getValueObjectFromString(jdp, value);
+	const parts = normalizeDigits(value).split(jdp.options.separatorChars.time);
+	if (!isValidTimeParts(parts, jdp.options.hasSecond)) return;
+	return { hour: Number(parts[0]), minute: Number(parts[1]), second: Number(parts[2]) || 0 };
+};
 
 export const getValueObjectFromString = (jdp: JalaliDatePicker, str: string) => {
 	const date = getDatePartsFromString(jdp, str);
@@ -258,7 +247,7 @@ export const getDateSelectionValueString = (jdp: JalaliDatePicker, selectedDates
 	return dates.map((date) => getDateOnlyValueStringWithSep(jdp, date, forTarget)).join(separator);
 };
 
-export const getSelectedDatesFromString = (jdp: JalaliDatePicker, value: string): DateObject[] => {
+export const getSelectedDatesFromString = (jdp: JalaliDatePicker, value: string, bounds: DateBounds = readDateBounds(jdp)): DateObject[] => {
 	const mode = jdp.options.mode || "single";
 	if (!value || mode === "single") return [];
 	const separator = mode === "range" ? jdp.options.rangeSeparator : jdp.options.multipleSeparator;
@@ -267,25 +256,25 @@ export const getSelectedDatesFromString = (jdp: JalaliDatePicker, value: string)
 
 	for (let i = 0; i < dateParts.length; i++) {
 		const dateValue = dateParts[i].trim();
-		if (isValidDateString(jdp, dateValue)) {
-			const dateObject = getValueObjectFromString(jdp, dateValue);
-			selectedDates.push({
-				year: dateObject.year as number,
-				month: dateObject.month as number,
-				day: dateObject.day as number
-			});
-		}
+		const date = parseDateOnly(jdp, dateValue);
+		if (date && isValidDate(bounds, date)) selectedDates.push(date);
 	}
 
 	return mode === "range" ? sortDates(selectedDates).slice(0, 2) : selectedDates;
 };
 
-export const isValidDateString = (jdp: JalaliDatePicker, str: string) => {
-	if (!str) {
-		return false;
-	}
-	return hasValidPartLengths(getDatePartsFromString(jdp, str), [4, 2, 2]);
+const parseDate = (jdp: JalaliDatePicker, str: string): DateObject | undefined => {
+	if (!str) return;
+	const parts = getDatePartsFromString(jdp, str);
+	if (!hasValidPartLengths(parts, [4, 2, 2])) return;
+	const [year, month, day] = parts.map(Number);
+	if (!isValidYear(year) || !isValidMonth(month) || day < 1 || day > getDaysInMonth(year, month)) return;
+	return { year, month, day };
 };
+
+export const isValidDateString = (jdp: JalaliDatePicker, str: string) => !!parseDate(jdp, str);
+
+export const parseDateOnly = (jdp: JalaliDatePicker, str: string) => str.length === getDateStringLength(jdp) ? parseDate(jdp, str) : undefined;
 
 export const isValidTimeString = (jdp: JalaliDatePicker, str: string) => {
 	if (!str) {
@@ -295,16 +284,16 @@ export const isValidTimeString = (jdp: JalaliDatePicker, str: string) => {
 	return isValidTimeParts(getTimePartsFromString(jdp, str), jdp.options.hasSecond);
 };
 
-export const getConvertedValue = (jdp: JalaliDatePicker) => {
+export const getConvertedValue = (jdp: JalaliDatePicker, selection?: DateObject[]) => {
 	const value = jdp.input?.value;
 	if (!value) {
 		return "";
 	}
 	if (jdp.options.targetValueType) {
-		if ((jdp.options.mode || "single") !== "single") {
-			const selectedDates = getSelectedDatesFromString(jdp, value);
+		if (isMultiDateMode(jdp)) {
 			if (jdp.options.targetValueType === "gregorian") {
-				const gregorianDates = selectedDates.map((date) => extend(date, toGregorian(date.year, date.month, date.day)));
+				const selectedDates = selection ?? getSelectedDatesFromString(jdp, value);
+				const gregorianDates = selectedDates.map((date) => toGregorian(date.year, date.month, date.day));
 				return getDateSelectionValueString(jdp, gregorianDates, true);
 			}
 			return value;

@@ -1,13 +1,26 @@
 {
+  "targets": {
+    "ie": "11"
+  },
+  "assumptions": {
+    "ignoreFunctionLength": true,
+    "ignoreToPrimitiveHint": true,
+    "iterableIsArray": true,
+    "noClassCalls": true,
+    "noClassPrototypeAssign": true,
+    "noDocumentAll": true,
+    "pureGetters": true,
+    "setClassMethods": true,
+    "setComputedProperties": true,
+    "setPublicClassFields": true,
+    "setSpreadProperties": true
+  },
   "presets": [
     [
       "@babel/preset-env",
       {
-        "loose": true,
         "modules": false,
-        "targets": {
-          "ie": "11"
-        }
+        "exclude": ["@babel/plugin-transform-typeof-symbol"]
       }
     ]
   ]
